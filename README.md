@@ -2,7 +2,7 @@
 
 **平衡 3・5・7 進と、2 本の信号で持つ 4・6 進で、桁数の決まった数（語）の加減乗除・桁上げ・あふれ・丸めを計算する、依存ライブラリなしの算術パッケージです。**
 
-JavaScript・Unity C#・.NET C#・Claude Code プラグインで使えます。三値論理の [trit-logic](https://github.com/radiann-kswg/trit-logic)、四値論理の [quadit-logic](https://github.com/radiann-kswg/quadit-logic)、五値論理の [quint-logic](https://github.com/radiann-kswg/quint-logic) の兄弟パッケージです。兄弟が 1 つの値の論理を扱うのに対して、こちらは複数桁の数の算術を扱います。自作 CPU の ALU の参照モデルとして使うことを、主な目的にしています。
+JavaScript・Unity C#・.NET C#・Claude Code プラグインで使えます。三値論理の [trit-logic](https://github.com/radiann-kswg/trit-logic)、四値論理の [quadit-logic](https://github.com/radiann-kswg/quadit-logic)、五値論理の [quint-logic](https://github.com/radiann-kswg/quint-logic)、六値論理の [sext-logic](https://github.com/radiann-kswg/sext-logic)、七値論理の [sept-logic](https://github.com/radiann-kswg/sept-logic) の兄弟パッケージです。兄弟が 1 つの値の論理を扱うのに対して、こちらは複数桁の数の算術を扱います。自作 CPU の ALU の参照モデルとして使うことを、主な目的にしています。
 
 ## 基数と桁
 
