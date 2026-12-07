@@ -1,0 +1,15 @@
+{
+  "name": "balanced-radix",
+  "description": "Balanced n-ary (base 3 to 7) arithmetic plugin by radiann-kswg",
+  "owner": {
+    "name": "radiann-kswg",
+    "url": "https://github.com/radiann-kswg"
+  },
+  "plugins": [
+    {
+      "name": "balanced-radix",
+      "source": "./",
+      "description": "Fixed-width arithmetic in balanced ternary, quinary and septenary, and in base 4 and 6 as two offset signals, with carries, overflow, nearest remainders and RAID-like parity, for JavaScript, Unity C# and .NET C#."
+    }
+  ]
+}

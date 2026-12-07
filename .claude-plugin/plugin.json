@@ -1,0 +1,25 @@
+{
+  "name": "balanced-radix",
+  "displayName": "Balanced Radix",
+  "version": "0.1.0",
+  "description": "Fixed-width arithmetic in balanced ternary, quinary and septenary, and in base 4 and 6 as two offset signals (carries, overflow, nearest remainders, RAID-like parity): operation tables, an expression evaluator, and usage of the JavaScript, Unity C# and .NET C# packages.",
+  "author": {
+    "name": "radiann-kswg",
+    "url": "https://github.com/radiann-kswg"
+  },
+  "homepage": "https://github.com/radiann-kswg/balanced-radix",
+  "repository": "https://github.com/radiann-kswg/balanced-radix",
+  "license": "MIT",
+  "keywords": [
+    "balanced-ternary",
+    "balanced-quinary",
+    "balanced-septenary",
+    "signed-digit",
+    "radix",
+    "arithmetic",
+    "parity",
+    "javascript",
+    "csharp",
+    "unity"
+  ]
+}

@@ -1,0 +1,87 @@
+import { deepEqual, equal, match, throws } from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { test } from 'node:test';
+import { RadixSyntaxError, evaluate, parse } from '../skills/balanced-radix/scripts/balanced-radix-eval.mjs';
+
+const script = fileURLToPath(new URL('../skills/balanced-radix/scripts/balanced-radix-eval.mjs', import.meta.url));
+const run = (...args) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
+const one = (base, text, options) => evaluate(base, text, options).rows[0];
+
+test('evaluates decimal and digit literals, infix operators and functions', () => {
+  equal(one(3, '100 + 50').result, 150);
+  equal(one(3, 'B:11~101').result, 100);
+  equal(one(3, 'B:1#').result, 2);                      // Libra の # は −1
+  equal(one(3, '1 + 2 * 3').result, 7);
+  equal(one(3, '(1 + 2) * 3').result, 9);
+  equal(one(3, '10 - 3 - 2').result, 5);
+  equal(one(3, '-5 + 2').result, -3);
+  equal(one(3, '- - 5').result, 5);
+  equal(one(3, '100 / 7').result, 14);
+  equal(one(3, '100 % 7').result, 2);
+  equal(one(3, '7 / 2').result, 3);                     // ちょうど半分は 0 に近い商（3 余り 1）
+  equal(one(3, '余り(7, 2)').result, 1);
+  equal(one(5, '2 << 2').result, 50);
+  equal(one(5, '1 + 1 << 1').result, 10);               // (1 + 1) << 1
+  equal(one(5, 'round(88, 2) >> 1').result, 20);
+  equal(one(3, '4 & -4').result, -4);                   // 桁ごとの小さい方
+  equal(one(3, '大(4, 反転(4))').result, 4);
+  equal(one(3, 'NOT(4)').result, -4);
+  equal(one(7, 'compare(3, -4)').sign, '+1');
+  equal(one(7, '符号(3 - 4)').sign, '-1');
+  equal(one(3, 'parity(5, -3, 7)', { width: 3 }).result, -9);
+  equal(one(3, 'x + 1', { assigned: { x: 2 } }).result, 3);
+});
+
+test('reports carries, the high word of a product, and wrapped results', () => {
+  deepEqual(one(3, '100 + 50', { width: 5 }), { inputs: {}, overflow: true, carry: 1, result: -93, word: '~10~1~10', overline: '1̅01̅1̅0', unsigned: [0, 1, 0, 0, 1] });
+  equal(one(3, '100 + 21', { width: 5 }).overflow, false);
+  const product = one(5, '-7 * 9', { width: 3 });
+  deepEqual([product.result, product.overflow, product.high], [62, true, '00~1']);
+});
+
+test('base 4 and 6 compute on two signals', () => {
+  const seven = one(4, '7', { width: 3 });
+  deepEqual([seven.result, seven.word, seven.check], [7, 'L:1~2~1 R:02~1', true]);
+  equal(one(4, '-(L:1~2~1)', { width: 3 }).word, 'L:0~21 R:~121');
+  equal(one(4, 'R:02~1 + 1', { width: 3 }).result, 8);
+  equal(one(6, '100 / 7').result, 14);
+  equal(one(6, 'compare(-3, 2)').sign, '-1');
+  // 片方の信号だけがあふれると、2 本が食い違う
+  const wrapped = one(4, '17 + 17', { width: 3 });
+  deepEqual([wrapped.result, wrapped.check, wrapped.carry], [null, false, { left: 1, right: 0 }]);
+  equal(one(4, 'L:1~2~1 R:020', { width: 3 }).check, false);
+  throws(() => one(4, '3 * 2'), RangeError);
+  throws(() => one(4, 'B:11'), RangeError);
+});
+
+test('enumerates unassigned variables over the whole word', () => {
+  const table = evaluate(3, 'a + b', { width: 1 });
+  deepEqual(table.variables, ['a', 'b']);
+  deepEqual(table.rows.map(r => [r.inputs.a, r.inputs.b, r.result, r.carry ?? 0]), [
+    [-1, -1, 1, -1], [-1, 0, -1, 0], [-1, 1, 0, 0], [0, -1, -1, 0], [0, 0, 0, 0], [0, 1, 1, 0], [1, -1, 0, 0], [1, 0, 1, 0], [1, 1, -1, 1],
+  ]);
+  equal(evaluate(4, 'a + 1', { width: 1 }).rows.length, 3);          // 2 信号で表せるのは −1〜1
+  equal(evaluate(3, 'a / b', { width: 1 }).rows[1].result, null);    // 0 で割る行は空
+  throws(() => evaluate(3, 'a + b'), RadixSyntaxError);
+});
+
+test('rejects what it cannot read', () => {
+  for (const text of ['', '5 +', '(1', '1 2', 'nope(1)', '1 ~ 2', '1~1', 'a b']) throws(() => parse(text), RadixSyntaxError, text);
+  throws(() => one(3, '1 / 0'), RangeError);
+  throws(() => one(3, '1000'), RangeError);              // 6 桁に入らない
+  throws(() => one(3, 'B:12'), RangeError);
+  throws(() => one(3, 'B:1111111'), RangeError);
+  throws(() => one(3, 'compare(1, 2) + 1'), RangeError);
+});
+
+test('command line', () => {
+  equal(run('3', '100 + 50', '--width', '5').stdout.trim(), '-93  ~10~1~10  1̅01̅1̅0  (overflow: carry +1)');
+  equal(run('4', '7', '--width', '3').stdout.trim(), '7  L:1~2~1 R:02~1  L:12̅1̅ R:021̅');
+  equal(run('7', 'compare(a, b)', 'a=3', 'b=-4').stdout.trim(), '+1');
+  equal(run('3', 'a & -a', '--width', '1').stdout.replaceAll('\r', ''), '| a | a & -a |\n| --- | --- |\n| -1 | -1 1̅ |\n| 0 | 0 0 |\n| 1 | -1 1̅ |\n');
+  match(run('3', 'a + b', '--width', '1').stdout, /\| 1 \| 1 \| -1 1̅ \| carry \+1 \|/);
+  equal(JSON.parse(run('3', 'x + 1', 'x=B:1~1', '--json').stdout).rows[0].result, 3);
+  for (const args of [[], ['3'], ['9', '1'], ['3', '5 +'], ['3', '1 / 0'], ['3', 'a', 'a=?'], ['3', '1', '--width', '0']]) equal(run(...args).status, 2, args.join(' '));
+  equal(run('--help', 'x').status, 0);
+});
