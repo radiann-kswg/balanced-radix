@@ -1,0 +1,6 @@
+node_modules/
+dotnet/bin/
+dotnet/obj/
+artifacts/
+docs/design/work/canvas/
+docs/design/work/out/
