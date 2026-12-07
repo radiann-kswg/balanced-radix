@@ -1,0 +1,9 @@
+[submodule "trit"]
+	path = trit
+	url = https://github.com/radiann-kswg/trit-logic.git
+[submodule "quadit"]
+	path = quadit
+	url = https://github.com/radiann-kswg/quadit-logic.git
+[submodule "quint"]
+	path = quint
+	url = https://github.com/radiann-kswg/quint-logic.git
