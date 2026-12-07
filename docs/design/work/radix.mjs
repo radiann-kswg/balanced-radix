@@ -1,4 +1,4 @@
-// README の図（5 枚）。node build.mjs radix で書き出す。
+// README の図（10 枚）。node build.mjs radix で書き出す。
 // 図に書く桁・数・文は、実装（js/balanced-radix.js）を実行して作り、言い切る文は assert で確かめる
 import assert from 'node:assert/strict';
 import * as R from '../../../js/balanced-radix.js';
@@ -259,10 +259,239 @@ ${idx.map((pi, st) => hd(`段 ${st}`) + span(0, n - 1).map(k => box(k === pi ? '
   });
 }
 
+// ---- 6〜10. 「詳しく」の章の図 ----
+// 見出し（右寄せ）・桁のマス・読み方を 1 行に並べる
+const rowOf = (lab, body, text = '', w = 76) => line(12, `<div style="flex: none; width: ${w}px; text-align: right">${typeof lab === 'string' ? mono(lab, 14) : lab}</div>`, body, text ? mono(text, 13, SUB) : '');
+const ruleLine = (ml = 88, w = 196) => `<div style="margin-left: ${ml}px; width: ${w}px; height: 2px; background: ${INK}"></div>`;
+const all = (base, width, form) => span(...R.range(base, width, form));
+
+// ---- 6. 語の中身と書き方 ----
+function layoutFig() {
+  const a = R.word(3, 5, 100), l = R.word(4, 3, 7, R.LEFT), r = R.word(4, 3, 7, R.RIGHT), d = R.dual(4, 3, 7), S = 48;
+  assert.deepEqual(a.digits, [1, 0, -1, 1, 1]);
+  assert.deepEqual([R.format(a, true), R.formatDual(d, true)], ['11~101', 'L:1~2~1 R:02~1']);
+  for (const s of ['11~101', '11#01', R.format(a)]) assert.deepEqual(R.parse(3, s), a);
+  assert.deepEqual(R.parseDual(4, 'L:1~2~1 R:02~1'), d);
+  assert.deepEqual([d.left, d.right], [l, r]);
+  assert.deepEqual(R.word(3, 5, 100, R.BALANCED), a); // 3・5・7 進は形を省ける
+  assert.throws(() => R.word(4, 3, 7), RangeError);   // 4・6 進は形を渡す
+  const lab = s => `<div style="font-size: 13px; line-height: 20px; color: ${SUB}; white-space: nowrap">${s}</div>`;
+  const under = (xs, f) => xs.map(x => `<div style="text-align: center; font-family: ${MONO}; font-size: 13px; line-height: 20px; color: ${SUB}">${f(x)}</div>`).join('');
+  const inside = `<div style="display: grid; grid-template-columns: 140px repeat(5, ${S}px); gap: 6px 6px; align-items: center">
+${lab('書く順（左が上の桁）')}${high(a).map(x => cell(x, S)).join('')}
+${lab('<span style="font-family: ' + MONO + '">digits</span> の番号')}${under([4, 3, 2, 1, 0], i => `[${i}]`)}
+${lab('重み')}${under([4, 3, 2, 1, 0], i => `× ${3 ** i}`)}
+</div>`;
+  const forms = col(10,
+    rowOf(tag('L 左寄せ', LEFT_C), cells(l, 40), reading(l), 84),
+    rowOf(tag('R 右寄せ', RIGHT_C), cells(r, 40), reading(r), 84));
+  const ways = [
+    ['上線つき', inline(a, 18), 'format(w)', '読める'],
+    ['ASCII（負の桁の前に ~）', mono(R.format(a, true), 18), 'format(w, true)', '読める'],
+    ['Libra の #（−1。3 進だけ）', mono('11#01', 18), '—', '読める'],
+    ['2 信号（4 進の 7）', mono(R.formatDual(d, true), 18), 'formatDual(d, true)', 'parseDual'],
+  ];
+  const head = s => `<div style="font-size: 13px; line-height: 20px; color: ${SUB}">${s}</div>`;
+  const writing = `<div style="display: grid; grid-template-columns: 232px 250px 250px 1fr; column-gap: 24px; row-gap: 12px; align-items: baseline">
+${head('書き方')}${head('例')}${head('出力')}${head('入力（<span style="font-family: ' + MONO + '">parse</span>）')}
+${ways.map(([k, v, f, p]) => `<div style="font-size: 14px; white-space: nowrap">${k}</div><div>${v}</div><div>${f === '—' ? `<span style="color: ${SUB}">—</span>` : mono(f, 14)}</div><div>${p === '読める' ? `<span style="font-size: 14px">${p}</span>` : mono(p, 14)}</div>`).join('')}
+</div>`;
+  return page({
+    title: '語の中身と書き方',
+    sub: '語は、基数・形・桁の並びの 3 つで決まる。桁は下から数え、文字にするときだけ上の桁から書く',
+    body: even(24,
+      panel(col(16, serifH('桁は下から数える'), inside,
+        note(`<code style="font-family: ${MONO}">word(3, 5, 100).digits</code> は <code style="font-family: ${MONO}">[${a.digits.join(', ')}]</code>。<br>いちばん下の桁が <code style="font-family: ${MONO}">digits[0]</code> です。`)), 488),
+      panel(col(16, serifH('4・6 進は、形を渡して作る'), forms,
+        note(`<code style="font-family: ${MONO}">word(4, 3, 7, LEFT)</code> と <code style="font-family: ${MONO}">word(4, 3, 7, RIGHT)</code>。同じ 7 でも、桁の並びが違います。3・5・7 進は、形を省けます。`)), 488))
+    + panel(col(16, serifH('同じ語の書き方'), writing), 1000),
+    foot: `基数・形・幅の違う語どうしの演算、範囲に入らない整数や桁、読めない文字は、JavaScript では <code style="font-family: ${MONO}">RangeError</code> になります。<br>加算・減算が範囲を超えるのはエラーではなく、一周した語と桁上げを返します。`,
+  });
+}
+
+// ---- 7. 符号反転・比較・シフト・丸め ----
+function signFig() {
+  const S = 36, a = R.word(3, 5, 17), l = R.word(4, 3, 7, R.LEFT), nl = R.negate(l);
+  assert.equal(nl.form, R.RIGHT);
+  for (const n of all(3, 5)) {
+    const w = R.word(3, 5, n);
+    assert.deepEqual(R.negate(w).digits, w.digits.map(x => -x || 0));
+    assert.equal(R.toInteger(R.shift(w, -1)), Math.round(n / 3) || 0); // 奇数の基数では、ちょうど半分が無い
+    assert.equal(R.sign(w), Math.sign(n));
+  }
+  const neg = card(col(14, serifH('符号反転は、桁ごとに符号を変える', 17),
+    col(8, rowOf('17', cells(a, S), reading(a)), rowOf('negate', cells(R.negate(a), S), reading(R.negate(a)))),
+    col(8, rowOf(tag('L', LEFT_C), cells(l, S), reading(l)), rowOf(tag('R', RIGHT_C), cells(nl, S), reading(nl))),
+    note('補数も、符号の桁も要りません。<br>4・6 進では、左寄せの語を反転すると右寄せの語になります。')), 488);
+
+  // 比較: 上の桁から見て、最初に違う桁で決まる
+  const x = R.word(5, 3, -8), y = R.word(5, 3, 3), first = high(x).findIndex((v, i) => v !== high(y)[i]);
+  for (const n of all(5, 3)) for (const m of all(5, 3)) {
+    const p = high(R.word(5, 3, n)), q = high(R.word(5, 3, m)), i = p.findIndex((v, k) => v !== q[k]);
+    assert.equal(R.compare(R.word(5, 3, n), R.word(5, 3, m)), i < 0 ? 0 : Math.sign(p[i] - q[i]));
+  }
+  const top = high(x).findIndex(v => v !== 0);
+  assert.equal(R.sign(x), Math.sign(high(x)[top]));
+  const cmp = card(col(14, serifH('比較と符号は、上の桁から見る', 17),
+    col(8, rowOf(num(-8), cells(x, S, i => (i === first ? { ring: INK } : {})), reading(x)), rowOf('3', cells(y, S, i => (i === first ? { ring: INK } : {})), reading(y))),
+    note(`上から見て、最初に違う桁（黒い輪郭）の大小が、語の大小です。<br>${glyph(high(x)[first])} は ${high(y)[first]} より小さいので、<code style="font-family: ${MONO}">compare</code> は ${num(R.compare(x, y))}。`),
+    small(`<code style="font-family: ${MONO}">sign</code> は、0 でないいちばん上の桁の符号です。−8 では ${glyph(high(x)[top])} なので ${num(R.sign(x))}。<br>5 進 3 桁の総当たりで確かめました。`)), 488);
+
+  const up = R.shift(a, 1), down = R.shift(a, -1);
+  const sh = card(col(14, serifH('シフトは、基数を掛ける・割る', 17),
+    col(8, rowOf('17', cells(a, S), reading(a)), rowOf('shift +1', cells(up, S), reading(up)), rowOf('shift −1', cells(down, S), reading(down))),
+    note(`上へ 1 桁で 3 倍（${R.toInteger(up)}）。下へ 1 桁は、3 で割ったいちばん近い整数です（17 ÷ 3 = 5.67 → ${R.toInteger(down)}）。`),
+    small('空いた桁は 0、はみ出した桁は捨てます。')), 488);
+
+  const r1 = R.word(5, 3, 38), r2 = R.word(5, 3, 37);
+  for (const n of all(5, 3)) { const got = R.toInteger(R.round(R.word(5, 3, n), 1)); assert.ok(got % 5 === 0 && Math.abs(got - n) <= 2); }
+  assert.throws(() => R.round(R.word(4, 3, 7, R.LEFT), 1), RangeError);
+  const low = i => (i === 2 ? { ring: INK } : {});
+  const rd = card(col(14, serifH('丸めは、下の桁を 0 にするだけ', 17),
+    row(28,
+      col(8, rowOf('38', cells(r1, S, low), '', 44), rowOf('round', cells(R.round(r1, 1), S, low), `= ${R.toInteger(R.round(r1, 1))}`, 44)),
+      col(8, rowOf('37', cells(r2, S, low), '', 28), rowOf('', cells(R.round(r2, 1), S, low), `= ${R.toInteger(R.round(r2, 1))}`, 28))),
+    note('5 進の下の桁は −2〜2 なので、切った分は基数の半分を超えません。切るだけで、いちばん近い 5 の倍数になります。'),
+    small(`3・5・7 進だけの演算です。左寄せ・右寄せでは成り立ちません。`)), 488);
+
+  return page({
+    title: '符号反転・比較・シフト・丸め',
+    sub: '平衡 n 進では、どれも桁を見るだけで決まる。補数も符号の桁も要らない（3 進 5 桁と 5 進 3 桁の例）',
+    body: even(24, neg, cmp) + even(24, sh, rd),
+    foot: `<code style="font-family: ${MONO}">toForm(w, form)</code> は、4・6 進の語を、同じ数のままもう一方の形の桁で書き直します。入らなければ桁上げが出ます。`,
+  });
+}
+
+// ---- 8. 乗算と除算 ----
+function mulDivFig() {
+  const S = 40, a = R.word(3, 5, 100), b = R.word(3, 5, 50), p = R.multiply(a, b), [, max] = R.range(3, 5);
+  const hi = R.toInteger(p.high), lo = R.toInteger(p.low);
+  assert.ok(5000 > max && hi * 3 ** 5 + lo === 5000);
+  const lab = (t, w = 84) => `<div style="flex: none; width: ${w}px; font-family: ${MONO}; font-size: 16px; line-height: ${S}px; text-align: right; white-space: nowrap">${t}</div>`;
+  const five = (S + 4) * 5 - 4;
+  const product = `<div style="display: flex; flex-direction: column; gap: 6px; flex: none">
+${line(10, lab('100'), `<div style="width: ${five + 16}px"></div>`, cells(a, S))}
+${line(10, lab('× 50'), `<div style="width: ${five + 16}px"></div>`, cells(b, S))}
+<div style="margin-left: 94px; height: 2px; background: ${INK}"></div>
+${line(10, lab('5000'), cells(p.high, S), `<div style="width: 6px"></div>`, cells(p.low, S))}
+${line(10, lab(''), `<div style="width: ${five}px; text-align: center">${mono(`high = ${hi}`, 14)}</div>`, `<div style="width: 6px"></div>`, `<div style="width: ${five}px; text-align: center">${mono(`low = ${num(lo)}`, 14)}</div>`)}
+</div>`;
+
+  // 除算: 最近接の余り
+  const D = (n, m) => { const q = R.divide(R.word(3, 5, n), R.word(3, 5, m)); return [R.toInteger(q.quotient), R.toInteger(q.remainder)]; };
+  assert.deepEqual([D(8, 3), D(7, 2), D(-7, 2), D(100, 7)], [[3, -1], [3, 1], [-3, -1], [14, 2]]);
+  for (const n of all(3, 5)) {
+    const w = R.word(3, 5, n), [q, r] = D(n, 3);
+    assert.equal(r, w.digits[0]); assert.equal(q, R.toInteger(R.shift(w, -1))); // 3 で割った余りは、いちばん下の桁
+    for (const m of [2, 3, 5, 7, -4]) { const [qq, rr] = D(n, m); assert.ok(qq * m + rr === n && Math.abs(rr) * 2 <= Math.abs(m)); }
+  }
+  const x = v => 30 + v * 40, Y = 44;
+  const lineSvg = svg(460, 104, '数直線。8 は、3 の倍数の 6 より 9 に近い。8 = 3 × 3 − 1',
+    `<path d="M ${x(0)} ${Y} L ${x(9.6)} ${Y}" stroke="#aeb5bd" stroke-width="2" fill="none"></path>
+${span(0, 9).map(v => `<path d="M ${x(v)} ${Y - (v % 3 ? 4 : 8)} L ${x(v)} ${Y + (v % 3 ? 4 : 8)}" stroke="${v % 3 ? '#aeb5bd' : INK}" stroke-width="${v % 3 ? 1.5 : 2}"></path>${v % 3 ? '' : label(`${v}`, x(v), Y + 28, { mono: true, color: INK, fs: 14, weight: 600 })}`).join('')}
+<circle cx="${x(8)}" cy="${Y}" r="6" fill="${INK}"></circle>${label('8', x(8), Y - 16, { mono: true, color: INK, fs: 14, weight: 600 })}
+<path d="M ${x(9)} ${Y + 40} L ${x(8) + 6} ${Y + 40}" fill="none" stroke="${NEG}" stroke-width="2"></path>${arrow(x(8) + 14, Y + 40, x(8), Y + 40, { color: NEG })}
+${label('3 × 3', x(9) + 8, Y + 45, { anchor: 'start', mono: true, color: INK })}${label('− 1', x(8) - 8, Y + 45, { anchor: 'end', mono: true, color: NEG, weight: 600 })}
+<path d="M ${x(6)} ${Y - 26} L ${x(8) - 14} ${Y - 26}" fill="none" stroke="#aeb5bd" stroke-width="2" stroke-dasharray="4 5"></path>${label('切り捨てなら 2 余り 2', x(6), Y - 32, { anchor: 'start' })}`);
+  const ns = span(4, 10), T = 44;
+  const hd = s => `<div style="font-size: 13px; line-height: ${T}px; color: ${SUB}; white-space: nowrap">${s}</div>`;
+  const numCell = v => `<div style="width: ${T}px; text-align: center; font-family: ${MONO}; font-size: 16px; line-height: ${T}px">${num(v)}</div>`;
+  const tableOf = `<div style="display: grid; grid-template-columns: 96px repeat(${ns.length}, ${T}px); gap: 4px; align-items: center">
+${hd('割られる数')}${ns.map(numCell).join('')}
+${hd('商')}${ns.map(n => numCell(D(n, 3)[0])).join('')}
+${hd('余り')}${ns.map(n => cell(D(n, 3)[1], T)).join('')}
+</div>`;
+  return page({
+    title: '乗算と除算',
+    sub: '積は 2 語ぶんで返す。除算の余りは、いちばん近い倍数からのずれ（平衡 3 進 5 桁の例）',
+    body: panel(row(48, col(18, serifH('100 × 50 は 2 語になる'), product),
+      `<div style="width: 380px; padding-top: 46px; display: flex; flex-direction: column; gap: 10px">${note(`5000 は 1 語（±${max}）に入りません。<br><code style="font-family: ${MONO}">multiply</code> は、上の語 <code style="font-family: ${MONO}">high</code> と下の語 <code style="font-family: ${MONO}">low</code> を返します。`)}${note(`${hi} × 243 + (${num(lo)}) = 5000。<br>243 は 3 の 5 乗です。`)}${small('multiply は 3・5・7 進にあります。')}</div>`), 1000)
+    + panel(col(18, serifH('余りは、いちばん近い倍数からのずれ'), row(48,
+      col(10, small('8 ÷ 3'), lineSvg, note(`8 は 6 より 9 に近いので、商は 3、余りは −1 です（8 = 3 × 3 − 1）。`, 460)),
+      col(10, small('3 で割る'), tableOf,
+        note(`3 で割った余りは −1・0・1 のどれかで、平衡 3 進のいちばん下の桁と同じです。商は <code style="font-family: ${MONO}">shift(w, −1)</code> と同じになります。`, 444)))), 1000),
+    foot: `|余り| は |除数| の半分以下です。ちょうど半分のときは、商を 0 に近い方にします（7 ÷ 2 は 3 余り 1、−7 ÷ 2 は −3 余り −1）。<br>除算は語を整数に直して行い、桁ごとに商を決める除算回路の再現ではありません。`,
+  });
+}
+
+// ---- 9. 1 桁の論理と兄弟パッケージ ----
+function logicFig() {
+  const S = 40, a = R.word(3, 3, 5), b = R.word(3, 3, -5), and = R.and(a, b), or = R.or(a, b), not = R.not(a);
+  assert.deepEqual(and.digits, a.digits.map((x, i) => Math.min(x, b.digits[i])));
+  assert.deepEqual(or.digits, a.digits.map((x, i) => Math.max(x, b.digits[i])));
+  assert.deepEqual(not, R.negate(a));
+  assert.deepEqual(R.digitwise(Math.min, a, b), and);
+  assert.deepEqual(R.digitwise((u, v) => Math.max(u, v), a, b), or);
+  const val = w => mono(`= ${num(R.toInteger(w))}`, 14, SUB);
+  const logic = col(8,
+    rowOf('a', cells(a, S), `= ${num(R.toInteger(a))}`, 92), rowOf('b', cells(b, S), `= ${num(R.toInteger(b))}`, 92),
+    `<div style="margin-left: 104px; width: ${S * 3 + 8}px; height: 1px; background: ${RULE}"></div>`,
+    rowOf('and(a, b)', cells(and, S), `= ${num(R.toInteger(and))}`, 92), rowOf('or(a, b)', cells(or, S), `= ${num(R.toInteger(or))}`, 92), rowOf('not(a)', cells(not, S), `= ${num(R.toInteger(not))}`, 92));
+
+  // 符号なしの桁と、兄弟パッケージでの並び
+  const MAP = [[3, R.BALANCED, 'trit-logic', ['false', 'null', 'true']], [5, R.BALANCED, 'quint-logic', ['0', '1', '2', '3', '4']], [4, R.LEFT, 'quadit-logic', ['W', 'X', 'Y', 'Z']], [4, R.RIGHT, 'quadit-logic', ['W', 'X', 'Y', 'Z']]];
+  const C = 36, sub13 = s => `<div style="font-size: 13px; line-height: 20px; color: ${SUB}; white-space: nowrap">${s}</div>`;
+  const mapRow = ([base, form, pkg, names]) => {
+    const [lo, hi] = R.digitRange(base, form), ds = span(lo, hi);
+    ds.forEach((d, i) => assert.equal(R.toUnsigned(R.fromDigits(base, [d], form))[0], i));
+    const kind = form === R.LEFT ? tag('L', LEFT_C) : form === R.RIGHT ? tag('R', RIGHT_C) : '';
+    return `<div><div style="display: flex; align-items: center; gap: 8px; height: ${C}px"><b style="font-family: ${SERIF}; font-size: 17px; font-weight: 600; white-space: nowrap">${base} 進</b>${kind}</div>${sub13(pkg)}</div>
+<div style="display: grid; grid-template-columns: repeat(5, ${C}px); gap: 2px 4px; justify-items: center">${ds.map(d => cell(d, C)).join('')}${'<div></div>'.repeat(5 - ds.length)}${ds.map((d, i) => `<div style="font-family: ${MONO}; font-size: 13px; line-height: 18px; color: ${SUB}">${i}</div>`).join('')}</div>
+<div style="display: grid; grid-template-columns: repeat(5, 40px); gap: 4px; justify-items: center; align-self: start; height: ${C}px; align-items: center">${names.map(n => `<div style="font-family: ${MONO}; font-size: 12px; font-weight: 600">${n}</div>`).join('')}</div>`;
+  };
+  const mapping = `<div style="display: grid; grid-template-columns: 96px auto auto; column-gap: 24px; row-gap: 14px; align-items: start">
+<div></div>${sub13('桁 d と、符号なしの桁 u')}${sub13('兄弟での並び')}
+${MAP.map(mapRow).join('\n')}
+</div>`;
+  return page({
+    title: '1 桁の論理と兄弟パッケージ',
+    sub: '3・5・7 進の and・or・not は桁ごとの小・大・反転。ほかの論理は、桁を符号なしに直して兄弟パッケージへ渡す',
+    body: even(24,
+      panel(col(16, serifH('桁ごとの小・大・反転'), logic,
+        note(`<code style="font-family: ${MONO}">and</code> は桁ごとの小さい方、<code style="font-family: ${MONO}">or</code> は大きい方、<br><code style="font-family: ${MONO}">not</code> は符号反転です（3 進 3 桁の例）。<br>Libra の AND・OR・NOT と同じ決まりです。`)), 372),
+      panel(col(16, serifH('符号なしの桁にして、兄弟へ渡す'), mapping,
+        note(`<code style="font-family: ${MONO}">digitwise(fn, a, b)</code> は、符号なしの桁ごとに <code style="font-family: ${MONO}">fn</code> を当てます。<code style="font-family: ${MONO}">digitwise(Math.min, a, b)</code> は <code style="font-family: ${MONO}">and(a, b)</code> と同じ結果です。`)), 604)),
+    foot: 'つなぐのは並びの番号だけで、値の意味は重ねません。trit-logic の null は「並びの 1 番」に当たるだけで、平衡三進数の 0 と同じものではありません。<br>兄弟の関数は使う側が渡し、このパッケージは兄弟を読み込みません。6 進と 7 進は、符号なしの桁（0〜5、0〜6）への変換だけです。',
+  });
+}
+
+// ---- 10. 先行事例との対応 ----
+function priorFig() {
+  const S = 32, libra = R.parse(3, '11#01'), a = R.word(3, 5, 17), r1 = R.word(5, 3, 38);
+  assert.equal(R.toInteger(libra), 100); assert.equal(libra.digits.length, 5);
+  assert.deepEqual(R.digitRange(3), [-1, 1]);
+  for (const base of [3, 5, 7]) { const [lo, hi] = R.digitRange(base); assert.equal(lo, -hi); }
+  for (const base of [4, 6]) assert.throws(() => R.digitRange(base), RangeError);
+  const who = (name, by) => `<div style="width: 180px; flex: none"><div style="font-family: ${SERIF}; font-size: 18px; line-height: 26px; font-weight: 600">${name}</div><div style="font-size: 13px; line-height: 20px; color: ${SUB}">${by}</div></div>`;
+  const facts = xs => `<div style="width: 280px; flex: none; display: flex; flex-direction: column; gap: 4px">${xs.map(x => `<div style="font-size: 14px; line-height: 22px">${x}</div>`).join('')}</div>`;
+  const fn = s => `<code style="font-family: ${MONO}; font-size: 13px">${s}</code>`;
+  const item = (name, by, known, demo) => card(row(28, who(name, by), facts(known), `<div style="display: flex; flex-direction: column; gap: 10px">${demo.join('')}</div>`), 1000);
+  const to = svg(28, 16, 'から', arrow(2, 8, 26, 8, { color: SUB }));
+  return page({
+    title: '先行事例との対応',
+    sub: '確かめた範囲だけを書く。左から、先行事例、確かめたこと、このパッケージで当たるもの',
+    body: item('Libra the Processor', 'きっちー電子', ['値は −1・0・+1', 'AND は min、OR は max、<br>NOT は符号反転', '語は 5 トリット。−1 を # と書く'], [
+      line(12, mono('11#01', 16, INK, 600), to, cells(libra, S), mono('= 100', 14, SUB)),
+      small(`3 進・幅 5 の語、${fn('and')}・${fn('or')}・${fn('not')}、${fn('parse')} の #`)])
+    + item('Setun', 'Brusentsov ら', ['桁は {−1, 0, 1}', '補数が要らない。符号が 3 値', '下の桁を切るだけで最適な丸めになる'], [
+      line(12, cells(a, S), to, cells(R.negate(a), S)),
+      small(`${fn('negate')}（17 が −17）、${fn('sign')}・${fn('compare')}（−1・0・+1）、<br>${fn('round')}（5 進の 38 が ${R.toInteger(R.round(r1, 1))}）`)])
+    + item('OEIS Wiki', '平衡 n 進の定義', ['平衡 n 進は、奇数の基数で定義される'], [
+      col(6, ...[3, 5, 7].map(base => line(10, mono(`${base} 進`, 13, SUB), strip(span(...R.digitRange(base)).map(d => cell(d, 26)), 2)))),
+      small('3・5・7 進の桁。0 の左右が同じ個数')]),
+    foot: `Libra の命令セットや回路の動作は再現していません。4・6 進の「左寄せ・右寄せの 2 本の信号」は、このパッケージの取り決めです。<br>偶数の基数の符号付き桁の一般論は、確かめていません。出典は docs/REQUIREMENTS.md の 8 節にあります。`,
+  });
+}
+
 export const figures = {
   RadixDigits: { title: 'RadixDigits', png: 'digits.png', html: digitsFig() },
   RadixWord: { title: 'RadixWord', png: 'word.png', html: wordFig() },
   RadixTables: { title: 'RadixTables', png: 'tables.png', html: tablesFig() },
   RadixDual: { title: 'RadixDual', png: 'dual.png', html: dualFig() },
   RadixRaid: { title: 'RadixRaid', png: 'raid.png', html: raidFig() },
+  RadixLayout: { title: 'RadixLayout', png: 'layout.png', html: layoutFig() },
+  RadixSign: { title: 'RadixSign', png: 'sign_shift.png', html: signFig() },
+  RadixMulDiv: { title: 'RadixMulDiv', png: 'mul_div.png', html: mulDivFig() },
+  RadixLogic: { title: 'RadixLogic', png: 'digit_logic.png', html: logicFig() },
+  RadixPrior: { title: 'RadixPrior', png: 'prior.png', html: priorFig() },
 };

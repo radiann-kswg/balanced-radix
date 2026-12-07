@@ -1,4 +1,4 @@
-// キャンバス「リポジトリ README 図解」の project/canvas.json に、balanced-radix のページと 5 枚の図の枠を書き足す。
+// キャンバス「リポジトリ README 図解」の project/canvas.json に、balanced-radix のページと 10 枚の図の枠を書き足す。
 // 使い方: node canvas-index.mjs <読み出した canvas.json> <書き出し先の canvas.json>
 // 図の高さは out/radix/sizes.json（node build.mjs radix が書く）から取る。ほかのページの枠には触れない。
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -18,6 +18,11 @@ const titles = {
   RadixTables: '1 桁の加算と乗算',
   RadixDual: '2 本の信号（4・6 進）',
   RadixRaid: 'RAID 風のデータ保守',
+  RadixLayout: '語の中身と書き方',
+  RadixSign: '符号反転・比較・シフト・丸め',
+  RadixMulDiv: '乗算と除算',
+  RadixLogic: '1 桁の論理と兄弟パッケージ',
+  RadixPrior: '先行事例との対応',
 };
 const names = Object.keys(titles);
 for (const n of names) if (!sizes[n]) throw new Error(`sizes.json に ${n} が無い。先に node build.mjs radix`);

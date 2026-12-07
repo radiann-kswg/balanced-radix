@@ -69,6 +69,8 @@ Unity C#・.NET・Claude Code プラグインでの入れ方は、下の「使�
 <details>
 <summary><b>語と表記</b>　語の作り方、桁の書き方、言語ごとの型、エラー</summary>
 
+![語の中身と書き方。平衡 3 進 5 桁の 100 の桁を、書く順・digits の番号・重みで並べた図。4 進の 7 の左寄せと右寄せ。上線つき・ASCII・Libra の #・2 信号の 4 通りの書き方](docs/design/images/layout.png)
+
 #### 語
 
 語は、基数・形・桁の並びの 3 つで決まります。桁数（幅）は作るときに決め、演算で変わりません。
@@ -156,6 +158,8 @@ add(word(5, 3, 62), word(5, 3, 0)).overflow;       // false
 <details>
 <summary><b>符号反転・比較・シフト・丸め</b>　補数も符号の桁も要らない</summary>
 
+![符号反転は桁ごとに符号を変える、比較と符号は上の桁から見る、シフトは基数を掛ける・割る、丸めは下の桁を 0 にするだけ、の 4 つを桁のマスで示した図](docs/design/images/sign_shift.png)
+
 | 演算 | 決まり | 基数 |
 | --- | --- | --- |
 | `negate(w)` | すべての桁の符号を変える。左寄せの語は右寄せに、右寄せの語は左寄せになる | 3〜7 |
@@ -184,6 +188,8 @@ toInteger(round(word(5, 3, 37), 1));                // 35
 
 <details>
 <summary><b>乗算と除算</b>　2 語ぶんの積、最近接の余り</summary>
+
+![平衡 3 進 5 桁の 100 × 50 が、上の語 21 と下の語 −103 の 2 語になる筆算。8 ÷ 3 の商が 3、余りが −1 になる数直線と、3 で割ったときの商と余りの表](docs/design/images/mul_div.png)
 
 | 演算 | 結果 | 基数 |
 | --- | --- | --- |
@@ -242,6 +248,8 @@ dualAdd(dual(4, 3, 17), dual(4, 3, 17)).carry.left;        // 1
 
 <details>
 <summary><b>1 桁の論理と兄弟パッケージ</b>　小・大・反転、符号なしの桁</summary>
+
+![3 進 3 桁の and・or・not を桁ごとの小・大・反転で示した図と、3・5・4 進の桁を符号なしの桁に直して trit-logic・quint-logic・quadit-logic の並びへ渡す対応表](docs/design/images/digit_logic.png)
 
 3・5・7 進には、桁ごとの論理が 3 つあります。Libra の AND・OR・NOT と同じ決まりです。
 
@@ -308,6 +316,8 @@ Q は、係数どうしの差に逆数が要るので、素数の基数（3・5�
 
 <details>
 <summary><b>先行事例との対応</b>　Libra、Setun</summary>
+
+![Libra the Processor、Setun、OEIS Wiki について、確かめたことと、このパッケージで当たるものを並べた図](docs/design/images/prior.png)
 
 確かめた範囲だけを書いています。出典は [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) の 8 節です。
 
