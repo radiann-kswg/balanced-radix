@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <AssemblyName>RadianN.BalancedRadix</AssemblyName>
+    <RootNamespace>RadianN.Arithmetic</RootNamespace>
+    <!-- The only source file is shared with the Unity package. -->
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+
+    <PackageId>RadianN.BalancedRadix</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>radiann-kswg</Authors>
+    <Description>Fixed-width arithmetic in balanced ternary, quinary and septenary, and in base 4 and 6 as two offset signals, with carries, overflow, nearest remainders and RAID-like parity.</Description>
+    <PackageTags>balanced-ternary;balanced-quinary;balanced-septenary;signed-digit;radix;arithmetic;parity</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/radiann-kswg/balanced-radix</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/radiann-kswg/balanced-radix.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../unity/Runtime/BalancedRadix.cs" Link="BalancedRadix.cs" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+</Project>

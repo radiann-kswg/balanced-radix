@@ -1,0 +1,10 @@
+{
+  "name": "com.radiann-kswg.balanced-radix",
+  "version": "0.1.0",
+  "displayName": "Balanced Radix",
+  "description": "Fixed-width arithmetic in balanced ternary, quinary and septenary, and in base 4 and 6 as two offset signals, with carries, overflow, nearest remainders and RAID-like parity.",
+  "author": {
+    "name": "radiann-kswg"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,18 @@
+{
+  "name": "@radiann-kswg/balanced-radix",
+  "version": "0.1.0",
+  "description": "Fixed-width arithmetic in balanced ternary, quinary and septenary, and in base 4 and 6 as two offset signals, with carries, overflow, nearest remainders and RAID-like parity.",
+  "type": "module",
+  "exports": "./js/balanced-radix.js",
+  "files": [
+    "js/balanced-radix.js"
+  ],
+  "scripts": {
+    "test": "node --test tests/balanced-radix.test.js tests/vectors.test.js tests/siblings.test.js tests/balanced-radix-eval.test.js tests/readme.test.js"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/radiann-kswg/balanced-radix.git"
+  }
+}
