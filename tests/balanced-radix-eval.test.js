@@ -112,5 +112,10 @@ test('command line', () => {
   // 式の中の改行は、表の見出しでは空白にする。JSON の expression は入力のまま
   equal(run('3', 'a\n+ b', '--width', '1').stdout.replaceAll('\r', '').split('\n')[0], '| a | b | a + b | overflow |');
   equal(JSON.parse(run('3', 'a\n+ b', '--width', '1', '--json').stdout).expression, 'a\n+ b');
+  // スタックに収まらない長さ・深さの式は入力エラー。表の行を「値が無い」と読まない
+  for (const text of ['('.repeat(15000) + '1' + ')'.repeat(15000), `a + ${Array(9000).fill('1').join('+')}`]) {
+    const r = run('3', text, '--width', '1');
+    deepEqual([r.status, r.stdout, /too long or nested too deep/.test(r.stderr)], [2, '', true]);
+  }
   equal(run('--help', 'x').status, 0);
 });

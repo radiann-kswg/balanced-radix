@@ -8,6 +8,9 @@ import { pathToFileURL } from 'node:url';
 import * as R from '../../../js/balanced-radix.js';
 
 export class RadixSyntaxError extends Error {}
+// V8 reports a stack overflow as a RangeError. An expression too long or nested too deep for the stack
+// is an input error: it must not be read as a row without a value, nor end as a crash.
+const tooDeep = error => error instanceof RangeError && /call stack/i.test(error.message);
 
 const DEFAULT_WIDTH = 6;
 const MAX_ROWS = 343;
@@ -153,7 +156,7 @@ export function evaluate(base, text, { width = DEFAULT_WIDTH, assigned = {} } = 
     if (!free.length) { rows.push(row(base, width, tree, inputs)); return; }
     // In a table, a row without a value (a division by zero, a result past the range) stays empty.
     try { rows.push(row(base, width, tree, inputs)); } catch (error) {
-      if (!(error instanceof RangeError)) throw error;
+      if (!(error instanceof RangeError) || tooDeep(error)) throw error;
       rows.push({ inputs, result: null, overflow: false });
     }
   };
@@ -210,6 +213,7 @@ function main(argv) {
     }
     return 0;
   } catch (error) {
+    if (tooDeep(error)) error = new RadixSyntaxError('The expression is too long or nested too deep');
     if (!(error instanceof RadixSyntaxError) && !(error instanceof RangeError)) throw error;
     console.error(`balanced-radix-eval: ${error.message}`);
     return 2;
