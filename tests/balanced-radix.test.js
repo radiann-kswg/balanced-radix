@@ -428,12 +428,12 @@ test('divide stays exact where the product leaves the safe integers', () => {
 
 test('sparse arrays: a hole is a lost column, and never a digit', () => {
   const a = B.word(3, 1, 1), p = B.word(3, 1, 0);
-  deepEqual(B.recover([a, , a], p), [a, a, a]); // eslint-disable-line no-sparse-arrays
-  deepEqual(B.recover([a, , a], p), B.recover([a, undefined, a], p)); // eslint-disable-line no-sparse-arrays
-  throws(() => B.parity([a, , a]), RangeError); // eslint-disable-line no-sparse-arrays
-  throws(() => B.checkParity([a, , a], p), RangeError); // eslint-disable-line no-sparse-arrays
+  deepEqual(B.recover([a, , a], p), [a, a, a]);
+  deepEqual(B.recover([a, , a], p), B.recover([a, undefined, a], p));
+  throws(() => B.parity([a, , a]), RangeError);
+  throws(() => B.checkParity([a, , a], p), RangeError);
   throws(() => B.fromDigits(3, Array(1)), RangeError);
-  throws(() => B.fromDigits(3, [1, , 0]), RangeError); // eslint-disable-line no-sparse-arrays
+  throws(() => B.fromDigits(3, [1, , 0]), RangeError);
   throws(() => B.fromUnsigned(3, Array(2)), RangeError);
   throws(() => B.toInteger({ base: 3, form: BALANCED, digits: Array(1) }), RangeError);
   for (const digit of [true, '1', null, 0.5, NaN, [1]]) {
