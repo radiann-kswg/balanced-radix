@@ -412,6 +412,7 @@ test('ranges are exact up to the safe integers, and RangeError beyond', () => {
   }
   throws(() => B.range(3, 35), RangeError); // 25015772549499853 は安全な整数の外
   throws(() => B.range(7, 40), RangeError);
+  throws(() => B.range(3, 1e12), RangeError); // 幅のぶんだけ回らずに止まる
   throws(() => B.dualRange(4, 28), RangeError);
   throws(() => B.dualRange(3, 2), RangeError);
 });

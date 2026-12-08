@@ -296,7 +296,7 @@ toInteger(digitwise(Math.min, word(3, 3, 5), word(3, 3, -5)));   // -13: and と
 | `parity(columns)` | P。列の桁ごとの和を基数で割った余り（桁上げなし） | 3〜7 |
 | `parityQ(columns)` | Q。列 k に係数 k+1 を掛けた和の余り。列は b−1 本まで | 3・5・7 |
 | `checkParity(columns, p, q)` | 列から作り直した P（と Q）が同じか | 3〜7 |
-| `recover(columns, p, q)` | 失われた列（`null`）を埋める。P だけなら 1 列、P と Q で 2 列。Q を渡すときは `parityQ` と同じ条件（3・5・7 進、列は b−1 本まで） | 3〜7 |
+| `recover(columns, p, q)` | 失われた列（`null`・`undefined`・配列の穴）を埋める。P だけなら 1 列、P と Q で 2 列。Q を渡すときは `parityQ` と同じ条件（3・5・7 進、列は b−1 本まで） | 3〜7 |
 | `parityIndex(stripe, columns)` | RAID 5 風のパリティ列の番号。段ごとに最後の列から前へ回す | — |
 
 ```js

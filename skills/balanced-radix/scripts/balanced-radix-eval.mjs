@@ -144,8 +144,11 @@ export function evaluate(base, text, { width = DEFAULT_WIDTH, assigned = {} } = 
   const tree = parse(text), free = [...variables(tree)].filter(name => !Object.hasOwn(assigned, name));
   let min = 0, max = 0;
   if (free.length) {
-    // range() throws once the ends leave the safe integers: far too many rows anyway.
-    try { [min, max] = base % 2 ? R.range(base, width) : R.dualRange(base, width); } catch { max = Infinity; }
+    // range() throws once the ends leave the safe integers: far too many rows anyway. A bad base or width keeps its own error.
+    try { [min, max] = base % 2 ? R.range(base, width) : R.dualRange(base, width); } catch (error) {
+      if (!/safe integers/.test(error.message)) throw error;
+      max = Infinity;
+    }
     if ((max - min + 1) ** free.length > MAX_ROWS) {
       throw new RadixSyntaxError(`Too many rows for ${free.join(', ')}: assign values (name=value) or use a narrower --width`);
     }

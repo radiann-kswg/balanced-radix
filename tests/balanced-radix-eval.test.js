@@ -82,6 +82,7 @@ test('a word too wide for a safe integer keeps its digits', () => {
   const wide = one(7, `B:${'3'.repeat(40)} + 1`, { width: 40 });
   deepEqual([wide.result, wide.word, wide.carry], [null, '~3'.repeat(40), 1]);
   throws(() => evaluate(7, 'a + 1', { width: 40 }), RadixSyntaxError); // 総当たりにはできない
+  throws(() => evaluate(9, 'a + 1', { width: 1 }), /base from 3 to 7/); // 基数の誤りは、行数の誤りにしない
 });
 
 test('rejects what it cannot read', () => {

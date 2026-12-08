@@ -144,6 +144,10 @@ namespace RadianN.Arithmetic
             Check("MinValue / 2", Quotient(long.MinValue, 2), "-4611686018427387904 0");
             Check("MinValue / MaxValue", Quotient(long.MinValue, long.MaxValue), "-1 -1");
             Check("MaxValue / MinValue", Quotient(long.MaxValue, long.MinValue), "-1 -1");
+            // Exactly half: the quotient nearer to zero stays.
+            Check("MaxValue / 2", Quotient(long.MaxValue, 2), "4611686018427387903 1");
+            Check("MaxValue / -2", Quotient(long.MaxValue, -2), "-4611686018427387903 1");
+            Check("(MinValue + 1) / 2", Quotient(long.MinValue + 1, 2), "-4611686018427387903 -1");
             Check("MaxValue / 6148914691236517203", Quotient(long.MaxValue, 6148914691236517203L), "2 -3074457345618258599");
             Check("9007199254740981 / 3002399751580331", Quotient(9007199254740981L, 3002399751580331L), "3 -12");
 

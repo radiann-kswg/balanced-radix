@@ -73,7 +73,8 @@ export function digitRange(base, form = formOf(base)) {
 // 1 が width 桁並んだ数 (base^width − 1)/(base − 1)。下から積み上げる（べき乗を先に作ると、端点より先に丸まる）
 function ones(base, width) {
   let s = 0;
-  for (let i = count(width, 'a width of 1 or more', 1); i > 0; i--) s = s * base + 1;
+  // 安全な整数を超えたら止める（どの端点も超えるので、呼び出し側の safe が RangeError にする）
+  for (let i = count(width, 'a width of 1 or more', 1); i > 0 && s <= Number.MAX_SAFE_INTEGER; i--) s = s * base + 1;
   return s;
 }
 function safe(ends) {
