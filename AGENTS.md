@@ -66,5 +66,5 @@ powershell -NoProfile -File tests/Test-BalancedRadix.ps1
 
 ## 版と公開
 
-- 版は `package.json`・`unity/package.json`・`dotnet/RadianN.BalancedRadix.csproj`・`.claude-plugin/plugin.json` の 4 か所と、README・SKILL.md の導入 URL（`#v0.1.0`）でそろえる。
+- 版は `package.json`・`unity/package.json`・`dotnet/RadianN.BalancedRadix.csproj`・`.claude-plugin/plugin.json` の 4 か所と、README・SKILL.md の導入 URL（`#v0.2.0`）でそろえる。
 - push・タグ・リリース・nuget.org や npm への公開は、所有者の指示があるときだけ行う。

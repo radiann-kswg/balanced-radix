@@ -26,7 +26,7 @@ JavaScript・Unity C#・.NET C#・Claude Code プラグインで使えます。�
 ## まず試す
 
 ```sh
-npm install git+https://github.com/radiann-kswg/balanced-radix.git#v0.1.0
+npm install git+https://github.com/radiann-kswg/balanced-radix.git#v0.2.0
 ```
 
 ```js
@@ -387,7 +387,7 @@ Q は、係数どうしの差に逆数が要るので、素数の基数（3・5�
 #### JavaScript (ES modules)
 
 ```sh
-npm install git+https://github.com/radiann-kswg/balanced-radix.git#v0.1.0
+npm install git+https://github.com/radiann-kswg/balanced-radix.git#v0.2.0
 ```
 
 ```js
@@ -402,7 +402,7 @@ toInteger(round(word(7, 4, 1000), 2));                     // 980: 49 の倍数�
 Package Manager の **Install package from git URL** に次を入力します（[Unity公式手順](https://docs.unity3d.com/jp/current/Manual/upm-git.html)）。
 
 ```text
-https://github.com/radiann-kswg/balanced-radix.git?path=/unity#v0.1.0
+https://github.com/radiann-kswg/balanced-radix.git?path=/unity#v0.2.0
 ```
 
 ```csharp

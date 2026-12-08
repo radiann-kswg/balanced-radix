@@ -8,7 +8,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
 
     <PackageId>RadianN.BalancedRadix</PackageId>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Authors>radiann-kswg</Authors>
     <Description>Fixed-width arithmetic in balanced ternary, quinary and septenary, and in base 4 and 6 as two offset signals, with carries, overflow, nearest remainders and RAID-like parity.</Description>
     <PackageTags>balanced-ternary;balanced-quinary;balanced-septenary;signed-digit;radix;arithmetic;parity</PackageTags>
