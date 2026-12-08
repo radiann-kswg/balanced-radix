@@ -157,9 +157,10 @@ namespace RadianN.Arithmetic
         }
 
         // The remainder of t by the base, taken from the digit range low .. low+base-1.
+        // The remainder comes first: t - low would leave the long range when t is at its end.
         private static int Fit(long t, int radix, int low)
         {
-            long m = (t - low) % radix;
+            long m = (t % radix - low) % radix;
             if (m < 0) m += radix;
             return (int)m + low;
         }
@@ -173,7 +174,8 @@ namespace RadianN.Arithmetic
             {
                 long t = raw[i] + carry;
                 digits[i] = Fit(t, radix, low);
-                carry = (t - digits[i]) / radix;
+                // (t - digit) / radix, as two quotients that stay within a long.
+                carry = t / radix + (t % radix - digits[i]) / radix;
             }
             return new RadixWord(radix, form, digits);
         }
@@ -201,13 +203,20 @@ namespace RadianN.Arithmetic
         }
         public static int[] DigitRange(int radix) { return DigitRange(radix, FormOf(radix)); }
 
-        /// <summary>The smallest and the largest number of a word of that width.</summary>
-        public static long[] Range(int radix, int width, DigitForm form)
+        // The number written as width ones: (base^width - 1) / (base - 1).
+        private static long Ones(int radix, int width)
         {
-            int low = LowOf(radix, form);
             if (width < 1) throw new System.ArgumentOutOfRangeException("width", "Expected a width of 1 or more");
             long s = 0;
             checked { for (int i = 0; i < width; i++) s = s * radix + 1; }
+            return s;
+        }
+
+        /// <summary>The smallest and the largest number of a word of that width. Throws OverflowException when either does not fit in a long.</summary>
+        public static long[] Range(int radix, int width, DigitForm form)
+        {
+            int low = LowOf(radix, form);
+            long s = Ones(radix, width);
             return new[] { checked(low * s), checked((low + radix - 1) * s) };
         }
         public static long[] Range(int radix, int width) { return Range(radix, width, FormOf(radix)); }
@@ -230,9 +239,11 @@ namespace RadianN.Arithmetic
         public static long ToInteger(this RadixWord word)
         {
             Need(word, "word");
-            long value = 0;
-            checked { for (int i = word.Width - 1; i >= 0; i--) value = value * word.Base + word[i]; }
-            return value;
+            // A decimal holds 96 bits, so the steps on the way to a long.MinValue or long.MaxValue stay exact.
+            // A wider word leaves the decimal range, or the long range at the end: OverflowException either way.
+            decimal value = 0;
+            for (int i = word.Width - 1; i >= 0; i--) value = value * word.Base + word[i];
+            return (long)value;
         }
 
         /// <summary>A word from its digits, lowest first.</summary>
@@ -449,12 +460,17 @@ namespace RadianN.Arithmetic
         private static void Nearest(long a, long b, out long q, out long r)
         {
             if (b == 0) throw new System.DivideByZeroException();
+            // long.MinValue / -1 does not fit in a long. The checked negation throws OverflowException on every runtime.
+            if (b == -1) { q = checked(-a); r = 0; return; }
             r = a % b;
             q = a / b;
-            if (System.Math.Abs(r) > System.Math.Abs(b) - System.Math.Abs(r))
+            // Compares the magnitudes as negative numbers: long.MinValue has no positive counterpart.
+            long nr = r > 0 ? -r : r, nb = b > 0 ? -b : b;
+            if (nr < nb - nr)
             {
+                // Moves the quotient by one and takes one divisor back from the remainder (a - q * b could leave the long range).
                 q += System.Math.Sign(a) * System.Math.Sign(b);
-                r = a - q * b;
+                r = a > 0 ? r + nb : r - nb;
             }
         }
 
@@ -478,7 +494,9 @@ namespace RadianN.Arithmetic
         /// <summary>The range both signals can write.</summary>
         public static long[] DualRange(int radix, int width)
         {
-            return new[] { Range(radix, width, DigitForm.Right)[0], Range(radix, width, DigitForm.Left)[1] };
+            LowOf(radix, DigitForm.Left);
+            long j = checked((radix / 2 - 1) * Ones(radix, width));
+            return new[] { -j, j };
         }
 
         public static DualWord Dual(int radix, int width, long value = 0)
@@ -586,10 +604,14 @@ namespace RadianN.Arithmetic
         /// <summary>Q of RAID 6: column k taken k+1 times. Base 3, 5, 7 only, and at most base-1 columns.</summary>
         public static RadixWord ParityQ(RadixWord[] columns)
         {
-            RadixWord model = Shape(columns, null, null);
-            Balanced(model);
-            if (columns.Length >= model.Base) throw new System.ArgumentException(string.Format("Q takes at most {0} columns in base {0}", model.Base - 1));
+            TakesQ(Shape(columns, null, null), columns);
             return Weighted(columns, true);
+        }
+
+        private static void TakesQ(RadixWord model, RadixWord[] columns)
+        {
+            Balanced(model);
+            if (columns.Length >= model.Base) throw new System.ArgumentException(string.Format("Q takes at most {0} columns in base {1}", model.Base - 1, model.Base));
         }
 
         public static bool CheckParity(RadixWord[] columns, RadixWord p, RadixWord q = null)
@@ -606,6 +628,7 @@ namespace RadianN.Arithmetic
         public static RadixWord[] Recover(RadixWord[] columns, RadixWord p, RadixWord q = null)
         {
             RadixWord model = Shape(columns, p, q);
+            if (q != null) TakesQ(model, columns); // Also on the paths that do not use Q.
             int radix = model.Base, low = LowOf(radix, model.Form), n = model.Width;
             var lost = new System.Collections.Generic.List<int>();
             RadixWord[] filled = (RadixWord[])columns.Clone();

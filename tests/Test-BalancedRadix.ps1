@@ -105,6 +105,64 @@ namespace RadianN.Arithmetic
             return false;
         }
 
+        private static bool Overflows(System.Action action)
+        {
+            try { action(); }
+            catch (System.OverflowException) { return true; }
+            return false;
+        }
+
+        // The ends of a long. The expected digits and numbers come from an independent calculation, not from either implementation.
+        private static void Ends()
+        {
+            const string Min3 = "~11~11~1~1~100~1~1~1001~10~111~1~110~10~101010~1~1101~1001";
+            const string Max3 = "1~11~11110011100~1101~1~111~101010~10~1011~10~110~11";
+            Check("Word MinValue base 3", BalancedRadix.Word(3, 41, long.MinValue).ToString(), Min3);
+            Check("Word MaxValue base 3", BalancedRadix.Word(3, 41, long.MaxValue).ToString(), Max3);
+            Check("ToInteger MinValue base 3", BalancedRadix.Parse(3, Min3).ToInteger(), long.MinValue);
+            Check("ToInteger MaxValue base 3", BalancedRadix.Parse(3, Max3).ToInteger(), long.MaxValue);
+            Check("ToInteger 2^63", Overflows(delegate { BalancedRadix.Parse(3, "1~11~11110011100~1101~1~111~101010~10~1011~10~1100~1").ToInteger(); }), true);
+            Check("ToInteger -2^63-1", Overflows(delegate { BalancedRadix.Parse(3, "~11~11~1~1~100~1~1~1001~10~111~1~110~10~101010~1~1101~1000").ToInteger(); }), true);
+            Check("ToInteger 80 digits", Overflows(delegate { BalancedRadix.Parse(7, new string('3', 80)).ToInteger(); }), true);
+            Check("Word MinValue base 4 Left", BalancedRadix.Word(4, 32, long.MinValue, DigitForm.Left).ToString(), "~2" + new string('0', 31));
+            Check("Word MaxValue base 4 Left", BalancedRadix.Word(4, 33, long.MaxValue, DigitForm.Left).ToString(), "1~2" + new string('0', 30) + "~1");
+            Check("Word MinValue base 7", BalancedRadix.Word(7, 23, long.MinValue).ToString(), "~2~333~10~1~11~1~1~322~12~2~12~2~30~1");
+            Check("Word MaxValue base 6 Right", BalancedRadix.Word(6, 25, long.MaxValue, DigitForm.Right).ToString(), "20~203~21003031030222122211");
+            Check("Word MaxValue does not fit", Throws(delegate { BalancedRadix.Word(4, 32, long.MaxValue, DigitForm.Left); }), true);
+            int[] bases = { 3, 5, 7, 4, 4, 6, 6 };
+            DigitForm[] forms = { DigitForm.Balanced, DigitForm.Balanced, DigitForm.Balanced, DigitForm.Left, DigitForm.Right, DigitForm.Left, DigitForm.Right };
+            for (int k = 0; k < bases.Length; k++)
+                foreach (long value in new[] { long.MinValue, long.MinValue + 1, long.MaxValue - 1, long.MaxValue })
+                    Check("round trip base " + bases[k] + " " + forms[k], BalancedRadix.Word(bases[k], 45, value, forms[k]).ToInteger(), value);
+
+            RadixWord one = BalancedRadix.Word(4, 32, 1, DigitForm.Left), min = BalancedRadix.Word(4, 32, long.MinValue, DigitForm.Left);
+            Check("1 / MinValue quotient", one.Divide(min).Quotient.ToInteger(), 0L);
+            Check("1 / MinValue remainder", one.Divide(min).Remainder.ToInteger(), 1L);
+            Check("MinValue / 1", min.Divide(one).Quotient.ToInteger(), long.MinValue);
+            Check("MinValue / -1", Overflows(delegate { BalancedRadix.Word(3, 41, long.MinValue).Divide(BalancedRadix.Word(3, 41, -1)); }), true);
+            Check("MinValue / 3", Quotient(long.MinValue, 3), "-3074457345618258603 1");
+            Check("MinValue / 2", Quotient(long.MinValue, 2), "-4611686018427387904 0");
+            Check("MinValue / MaxValue", Quotient(long.MinValue, long.MaxValue), "-1 -1");
+            Check("MaxValue / MinValue", Quotient(long.MaxValue, long.MinValue), "-1 -1");
+            Check("MaxValue / 6148914691236517203", Quotient(long.MaxValue, 6148914691236517203L), "2 -3074457345618258599");
+            Check("9007199254740981 / 3002399751580331", Quotient(9007199254740981L, 3002399751580331L), "3 -12");
+
+            Check("DualRange(4, 32)", BalancedRadix.DualRange(4, 32)[1], 6148914691236517205L);
+            Check("DualRange(4, 32) low", BalancedRadix.DualRange(4, 32)[0], -6148914691236517205L);
+            Check("DualRange(6, 24)", BalancedRadix.DualRange(6, 24)[1], 1895352535328646758L);
+            Check("DualRange(4, 33)", Overflows(delegate { BalancedRadix.DualRange(4, 33); }), true);
+            Check("DualRange(3, 2)", Throws(delegate { BalancedRadix.DualRange(3, 2); }), true);
+            Check("Range(3, 39)", BalancedRadix.Range(3, 39)[0], -2026277576509488133L);
+            Check("Range(4, 32, Left)", Overflows(delegate { BalancedRadix.Range(4, 32, DigitForm.Left); }), true);
+            Check("Range(3, 41)", Overflows(delegate { BalancedRadix.Range(3, 41); }), true);
+        }
+
+        private static string Quotient(long a, long b)
+        {
+            WordQuotient q = BalancedRadix.Word(3, 41, a).Divide(BalancedRadix.Word(3, 41, b));
+            return q.Quotient.ToInteger() + " " + q.Remainder.ToInteger();
+        }
+
         // What the vectors do not reach: defaults, equality, the text forms and rejected arguments.
         private static void Api()
         {
@@ -142,12 +200,17 @@ namespace RadianN.Arithmetic
             Check("Parse empty", Throws(delegate { BalancedRadix.Parse(3, ""); }), true);
             Check("DualWord forms", Throws(delegate { new DualWord(d.Right, d.Left); }), true);
             Check("ParityQ with 3 columns in base 3", Throws(delegate { BalancedRadix.ParityQ(new[] { w, w, w }); }), true);
+            RadixWord l = BalancedRadix.Word(4, 1, 1, DigitForm.Left), zero = BalancedRadix.Word(4, 1, 0, DigitForm.Left);
+            Check("Recover with Q in base 4", Throws(delegate { BalancedRadix.Recover(new[] { null, l }, zero, zero); }), true);
+            Check("Recover with Q and nothing lost in base 4", Throws(delegate { BalancedRadix.Recover(new[] { l, l }, zero, zero); }), true);
+            Check("Recover with P in base 4", BalancedRadix.Recover(new[] { null, l }, zero)[0], BalancedRadix.Word(4, 1, -1, DigitForm.Left));
         }
 
         public static int Run(string[] lines)
         {
             failures = 0;
             Api();
+            Ends();
             foreach (string line in lines)
             {
                 int at = line.IndexOf(" = ", System.StringComparison.Ordinal);

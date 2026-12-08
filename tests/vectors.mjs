@@ -116,6 +116,25 @@ export function lines() {
     }
   }
   for (let stripe = 0; stripe < 7; stripe++) put(`pidx ${stripe} 3`, R.parityIndex(stripe, 3));
+
+  // 安全な整数の端。JavaScript の結果は tests/balanced-radix.test.js が BigInt と照合している
+  const MAX = Number.MAX_SAFE_INTEGER;
+  for (const [base, f] of KINDS) {
+    for (const v of [MAX, MAX - 1, 1 - MAX, 0 - MAX]) {
+      const w = R.word(base, 40, v, FORM[f]);
+      put(`word ${base} ${f} 40 ${v}`, A(w));
+      put(`int ${base} ${f} ${A(w)}`, R.toInteger(w));
+    }
+  }
+  // 商を丸めたあとの積が安全な整数を超える除算
+  for (const [x, y] of [[9007199254740981, 3002399751580331], [-MAX, 6004799503160661], [MAX, -4503599627370497]]) {
+    const a = R.word(3, 35, x), b = R.word(3, 35, y), q = R.divide(a, b);
+    put(`div 3 B ${A(a)} ${A(b)}`, `${A(q.quotient)} ${A(q.remainder)}`);
+  }
+  // Q を渡したら、P だけで足りる経路でも Q の前提（3・5・7 進、列は base−1 本まで）を確かめる
+  const l = v => R.word(4, 1, v, R.LEFT), t = v => R.word(3, 1, v);
+  put(`rec 4 L ${C([null, l(1)])} ${A(l(0))} ${A(l(0))}`, tried(() => C(R.recover([null, l(1)], l(0), l(0)))));
+  put(`rec 3 B ${C([null, t(1), t(1)])} ${A(t(0))} ${A(t(0))}`, tried(() => C(R.recover([null, t(1), t(1)], t(0), t(0)))));
   return out;
 }
 

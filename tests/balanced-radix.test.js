@@ -360,6 +360,99 @@ test('wrong arguments are rejected', () => {
   throws(() => B.parityIndex(0, 1), RangeError);
 });
 
+// ---- 安全な整数の端。期待値は実装を通さずに、BigInt と手で固定した値から作る ----
+const MAX = Number.MAX_SAFE_INTEGER;
+const exactDigits = (base, form, width, value) => {
+  const b = BigInt(base), low = BigInt(B.digitRange(base, form)[0]), digits = [];
+  let v = BigInt(value);
+  for (let i = 0; i < width; i++) {
+    const d = ((v - low) % b + b) % b + low;
+    digits.push(Number(d));
+    v = (v - d) / b;
+  }
+  equal(v, 0n);
+  return digits;
+};
+// 定義どおりの最近接: 余りの絶対値がいちばん小さい商。同じなら 0 に近い商
+const exactNearest = (a, b) => {
+  const abs = x => (x < 0n ? -x : x), q0 = BigInt(a) / BigInt(b);
+  return [q0 - 1n, q0, q0 + 1n].map(q => [q, BigInt(a) - q * BigInt(b)])
+    .reduce((best, c) => (abs(c[1]) < abs(best[1]) || (abs(c[1]) === abs(best[1]) && abs(c[0]) < abs(best[0])) ? c : best));
+};
+
+test('integers at the ends of the safe range convert exactly', () => {
+  equal(int(B.word(4, 28, MAX, LEFT)), MAX);
+  deepEqual(B.word(5, 24, MAX).digits.slice(0, 3), [1, -2, 0]);
+  for (const [base, form] of KINDS) {
+    for (const value of [MAX, MAX - 1, MAX - 2, MAX - 3, MAX - 6, 3 - MAX, 2 - MAX, 1 - MAX, 0 - MAX]) {
+      const digits = exactDigits(base, form, 40, value);
+      deepEqual(B.word(base, 40, value, form).digits, digits, `word ${base} ${form} ${value}`);
+      equal(int(B.fromDigits(base, digits, form)), value, `toInteger ${base} ${form} ${value}`);
+    }
+    // 安全な整数のすぐ外は、丸めずに RangeError
+    for (const value of [2n ** 53n, 2n ** 53n + 1n, -(2n ** 53n), -(2n ** 53n) - 1n, 3n * 2n ** 53n]) {
+      throws(() => int(B.fromDigits(base, exactDigits(base, form, 40, value), form)), RangeError, `${base} ${form} ${value}`);
+    }
+    throws(() => B.word(base, 40, MAX + 1, form), RangeError);
+  }
+  // 2^53 の平衡 3 進 35 桁（手で固定した桁）
+  throws(() => int(B.parse(3, '1~1~10~1~11~11~1~10~1~10~1~1~100~1111001~1~111~1~1~1~1')), RangeError);
+});
+
+test('ranges are exact up to the safe integers, and RangeError beyond', () => {
+  deepEqual(B.range(7, 19), [-5699447592686571, 5699447592686571]);
+  deepEqual(B.range(3, 34), [-8338590849833284, 8338590849833284]);
+  deepEqual(B.dualRange(4, 27), [-6004799503160661, 6004799503160661]); // 右寄せだけの上端は安全な整数の外
+  deepEqual(B.dualRange(6, 20), [-1462463376025190, 1462463376025190]);
+  for (const [base, form] of KINDS) {
+    for (let n = 1; n <= 12; n++) {
+      const [low, high] = B.digitRange(base, form).map(BigInt), s = (BigInt(base) ** BigInt(n) - 1n) / BigInt(base - 1);
+      deepEqual(B.range(base, n, form).map(BigInt), [low * s, high * s]);
+    }
+  }
+  throws(() => B.range(3, 35), RangeError); // 25015772549499853 は安全な整数の外
+  throws(() => B.range(7, 40), RangeError);
+  throws(() => B.dualRange(4, 28), RangeError);
+  throws(() => B.dualRange(3, 2), RangeError);
+});
+
+test('divide stays exact where the product leaves the safe integers', () => {
+  const d = (x, y) => { const r = B.divide(B.word(3, 35, x), B.word(3, 35, y)); return [int(r.quotient), int(r.remainder)]; };
+  deepEqual(d(9007199254740981, 3002399751580331), [3, -12]); // 3 × 3002399751580331 は安全な整数の外
+  const big = [MAX, MAX - 10, 9007199254740981, 4503599627370497, 4503599627370496, 3002399751580331, 3002399751580330, 6004799503160661, 2, 3, 7];
+  for (const x of big) for (const y of big) for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+    deepEqual(d(sx * x, sy * y).map(BigInt), exactNearest(sx * x, sy * y), `${sx * x} / ${sy * y}`);
+  }
+  deepEqual(B.dualDivide(B.dual(4, 27, 6004799503160661), B.dual(4, 27, -4003199668773775)).quotient, B.dual(4, 27, -1));
+});
+
+test('sparse arrays: a hole is a lost column, and never a digit', () => {
+  const a = B.word(3, 1, 1), p = B.word(3, 1, 0);
+  deepEqual(B.recover([a, , a], p), [a, a, a]); // eslint-disable-line no-sparse-arrays
+  deepEqual(B.recover([a, , a], p), B.recover([a, undefined, a], p)); // eslint-disable-line no-sparse-arrays
+  throws(() => B.parity([a, , a]), RangeError); // eslint-disable-line no-sparse-arrays
+  throws(() => B.checkParity([a, , a], p), RangeError); // eslint-disable-line no-sparse-arrays
+  throws(() => B.fromDigits(3, Array(1)), RangeError);
+  throws(() => B.fromDigits(3, [1, , 0]), RangeError); // eslint-disable-line no-sparse-arrays
+  throws(() => B.fromUnsigned(3, Array(2)), RangeError);
+  throws(() => B.toInteger({ base: 3, form: BALANCED, digits: Array(1) }), RangeError);
+  for (const digit of [true, '1', null, 0.5, NaN, [1]]) {
+    throws(() => B.fromDigits(3, [digit]), RangeError);
+    throws(() => B.fromUnsigned(3, [digit]), RangeError);
+  }
+  equal(Object.is(B.fromDigits(3, [-0]).digits[0], 0), true);
+});
+
+test('recover checks what Q needs on every path', () => {
+  const l = v => B.word(4, 1, v, LEFT), t = v => B.word(3, 1, v);
+  // P だけで足りる経路でも、Q を渡したら基数と列の数を確かめる
+  throws(() => B.recover([null, l(1)], l(0), l(0)), RangeError);
+  throws(() => B.recover([l(1), l(1)], l(0), l(0)), RangeError);
+  throws(() => B.recover([null, t(1), t(1)], t(0), t(0)), RangeError); // 3 進の Q は 2 列まで
+  deepEqual(B.recover([null, l(1)], l(0)), [l(-1), l(1)]);            // Q を渡さなければ、4 進も P で埋まる
+  deepEqual(B.recover([null, t(1), t(1)], t(0)), [t(1), t(1), t(1)]);
+});
+
 test('wide words work digit by digit, beyond the safe integers', () => {
   const a = B.fromDigits(7, Array(40).fill(3)), one = B.fromDigits(7, [1, ...Array(39).fill(0)]);
   const r = B.add(a, one); // 最大の数に 1 を足すと、最小の数へ一周する

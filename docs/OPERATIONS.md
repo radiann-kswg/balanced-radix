@@ -101,6 +101,7 @@ balanced-radix が持つすべての演算の仕様と表です。JavaScript（`
 - JavaScript の `form` は `BALANCED`・`LEFT`・`RIGHT`、C# は `DigitForm.Balanced`・`Left`・`Right` です。3・5・7 進では省けます。
 - C# では、語を受け取るメソッドは拡張メソッドとしても書けます（`a.Add(b)`）。
 - エラーは、JavaScript では `RangeError` です。C# では、範囲や形の誤りが `ArgumentException`（`ArgumentOutOfRangeException` を含む）、読めない文字が `FormatException`、0 での割り算が `DivideByZeroException`、`long` に入らない数が `OverflowException` です。
+- 整数との変換（`toInteger`）と範囲（`range`・`dualRange`）は、JavaScript では安全な整数（±(2⁵³−1)）、C# では `long` の端まで正確です。その外は丸めずに、JavaScript は `RangeError`、C# は `OverflowException` にします。
 
 ## 加算と減算
 
@@ -443,7 +444,7 @@ S は (bⁿ−1)/(b−1)（すべての桁が 1 の数）です。どちらの�
 - **P（RAID 4/5 風、3〜7 進）。** `parity(columns)` は、列の桁ごとの和を基数で割った余りです（余りは桁の範囲から取ります）。桁上げはありません。
 - **Q（RAID 6 風、3・5・7 進）。** `parityQ(columns)` は、列 k（0 から数える）に係数 k+1 を掛けてから足した和の余りです。係数どうしの差に逆数が要るので、素数の基数だけです。係数が 0 にならないよう、データ列は b−1 本までです（3 進は 2 本、5 進は 4 本、7 進は 6 本）。超えるとエラーです。
 - **照合。** `checkParity(columns, p, q)` は、列から作り直した P（と Q）が、渡されたものと同じかを返します。
-- **復元。** `recover(columns, p, q)` は、失われた列（`null`）を埋めた列の並びを返します。P だけなら 1 列、Q だけでも 1 列、P と Q があれば 2 列まで復元できます。それより多く失われているとエラーです。P や Q そのものが失われたときは、`null` を渡して列を復元し、`parity`・`parityQ` で作り直します。
+- **復元。** `recover(columns, p, q)` は、失われた列（`null`）を埋めた列の並びを返します。P だけなら 1 列、Q だけでも 1 列、P と Q があれば 2 列まで復元できます。それより多く失われているとエラーです。Q を渡すときは、P だけで足りる場合でも `parityQ` と同じ条件（3・5・7 進、データ列は b−1 本まで）を確かめます。P や Q そのものが失われたときは、`null` を渡して列を復元し、`parity`・`parityQ` で作り直します。
 - **パリティ列の番号。** `parityIndex(stripe, columns)` は、RAID 5 風にパリティを置く列の番号です。段が進むごとに、最後の列から 1 つずつ前へ回します（`columns − 1 − stripe mod columns`）。
 
 5 進 3 桁の 4 列から P と Q を作り、列 1 と列 3 を失ったあとに復元した例です。
