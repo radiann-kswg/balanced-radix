@@ -66,6 +66,8 @@ function machine(base, width) {
   const wide = w => { if (w.digits.length > width) throw new RangeError(`"${R.format(w, true)}" is longer than ${width} digits`); return pad(w); };
   const sum = r => { if (r.overflow) Object.assign(notes, { overflow: true, carry: r.carry }); return r.word; };
   const signed = n => ['-1', '0', '+1'][n + 1];
+  // A count of digits may arrive as a word (a variable, or the result of an operation).
+  const places = v => (typeof v === 'number' ? v : R.toInteger(v));
   const balanced = fn => (...args) => {
     if (even) throw new RangeError('Base 4 and 6 have add, subtract, negate, divide, remainder, compare and sign only');
     return fn(...args);
@@ -93,9 +95,9 @@ function machine(base, width) {
     and: balanced((a, b) => R.and(W(a), W(b))),
     or: balanced((a, b) => R.or(W(a), W(b))),
     not: balanced(a => R.not(W(a))),
-    round: balanced((a, places) => R.round(W(a), places)),
-    shift: balanced((a, places) => R.shift(W(a), places)),
-    shiftDown: balanced((a, places) => R.shift(W(a), 0 - places)),
+    round: balanced((a, n) => R.round(W(a), places(n))),
+    shift: balanced((a, n) => R.shift(W(a), places(n))),
+    shiftDown: balanced((a, n) => R.shift(W(a), 0 - places(n))),
     parity: balanced((...columns) => R.parity(columns.map(W))),
     parityQ: balanced((...columns) => R.parityQ(columns.map(W))),
   };
@@ -122,9 +124,11 @@ function row(base, width, tree, inputs) {
   if (out.high) out.high = R.format(out.high, true);
   if (typeof value === 'string') return { ...out, sign: value };
   const agree = !even || R.dualCheck(value);
+  // A word too wide for a safe integer still has its digits: the number stays empty ("?").
+  const integer = () => { try { return (even ? R.dualToInteger : R.toInteger)(value); } catch { return null; } };
   return {
     ...out,
-    result: agree ? (even ? R.dualToInteger : R.toInteger)(value) : null,
+    result: agree ? integer() : null,
     word: even ? R.formatDual(value, true) : R.format(value, true),
     overline: even ? R.formatDual(value) : R.format(value),
     unsigned: even ? { left: R.toUnsigned(value.left).reverse(), right: R.toUnsigned(value.right).reverse() } : R.toUnsigned(value).reverse(),
@@ -135,9 +139,13 @@ function row(base, width, tree, inputs) {
 // { variables, rows }. Unassigned variables run over the whole range of the word.
 export function evaluate(base, text, { width = DEFAULT_WIDTH, assigned = {} } = {}) {
   const tree = parse(text), free = [...variables(tree)].filter(name => !Object.hasOwn(assigned, name));
-  const [min, max] = base % 2 ? R.range(base, width) : R.dualRange(base, width);
-  if (free.length && (max - min + 1) ** free.length > MAX_ROWS) {
-    throw new RadixSyntaxError(`Too many rows for ${free.join(', ')}: assign values (name=value) or use a narrower --width`);
+  let min = 0, max = 0;
+  if (free.length) {
+    // range() throws once the ends leave the safe integers: far too many rows anyway.
+    try { [min, max] = base % 2 ? R.range(base, width) : R.dualRange(base, width); } catch { max = Infinity; }
+    if ((max - min + 1) ** free.length > MAX_ROWS) {
+      throw new RadixSyntaxError(`Too many rows for ${free.join(', ')}: assign values (name=value) or use a narrower --width`);
+    }
   }
   const rows = [];
   const walk = (index, inputs) => {
@@ -179,6 +187,7 @@ function main(argv) {
     const assigned = Object.fromEntries(args.slice(2).map(text => {
       const m = /^([\p{L}_][\p{L}\p{N}_]*)=(.+)$/u.exec(text);
       if (!m) throw new RadixSyntaxError(`Invalid assignment "${text}" (use name=value)`);
+      if (variables(parse(m[2])).size) throw new RadixSyntaxError(`Invalid assignment "${text}" (the value has a variable)`);
       const value = evaluate(base, m[2], { width }).rows[0];
       if (value.result == null) throw new RadixSyntaxError(`Invalid assignment "${text}" (the value is not a number)`);
       return [m[1], value.result];
@@ -191,7 +200,8 @@ function main(argv) {
       console.log((r.sign ?? `${r.result ?? '?'}  ${r.word}  ${r.overline}`) + (notes ? `  (${r.overflow ? 'overflow: ' : ''}${notes})` : ''));
     } else {
       const noted = table.rows.some(r => notesText(r));
-      const header = [...table.variables, args[1].replaceAll('|', '\\|'), ...(noted ? ['overflow'] : [])];
+      // A line break or a bar in the expression would break the table.
+      const header = [...table.variables, args[1].replace(/\s*[\r\n]+\s*/g, ' ').replaceAll('|', '\\|'), ...(noted ? ['overflow'] : [])];
       console.log(`| ${header.join(' | ')} |`);
       console.log(`|${header.map(() => ' --- |').join('')}`);
       for (const r of table.rows) {

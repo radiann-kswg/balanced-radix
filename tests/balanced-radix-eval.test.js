@@ -66,6 +66,24 @@ test('enumerates unassigned variables over the whole word', () => {
   throws(() => evaluate(3, 'a + b'), RadixSyntaxError);
 });
 
+test('a count of digits may be a variable or the result of an operation', () => {
+  equal(one(3, 'shift(1, n)', { width: 2, assigned: { n: 1 } }).result, 3);
+  equal(one(3, '1 << n', { width: 2, assigned: { n: 1 } }).result, 3);
+  equal(one(3, '9 >> n', { assigned: { n: 2 } }).result, 1);
+  equal(one(5, 'round(88, 1 + 1)').result, 100);
+  // 表では、桁数にできない行（丸めの負の桁数）だけが空になる
+  deepEqual(evaluate(3, 'round(a, n)', { width: 1 }).rows.map(r => [r.inputs.a, r.inputs.n, r.result]), [
+    [-1, -1, null], [-1, 0, -1], [-1, 1, 0], [0, -1, null], [0, 0, 0], [0, 1, 0], [1, -1, null], [1, 0, 1], [1, 1, 0],
+  ]);
+  throws(() => one(3, 'shift(1, compare(1, 2))'), RangeError);
+});
+
+test('a word too wide for a safe integer keeps its digits', () => {
+  const wide = one(7, `B:${'3'.repeat(40)} + 1`, { width: 40 });
+  deepEqual([wide.result, wide.word, wide.carry], [null, '~3'.repeat(40), 1]);
+  throws(() => evaluate(7, 'a + 1', { width: 40 }), RadixSyntaxError); // 総当たりにはできない
+});
+
 test('rejects what it cannot read', () => {
   for (const text of ['', '5 +', '(1', '1 2', 'nope(1)', '1 ~ 2', '1~1', 'a b']) throws(() => parse(text), RadixSyntaxError, text);
   throws(() => one(3, '1 / 0'), RangeError);
@@ -83,5 +101,16 @@ test('command line', () => {
   match(run('3', 'a + b', '--width', '1').stdout, /\| 1 \| 1 \| -1 1̅ \| carry \+1 \|/);
   equal(JSON.parse(run('3', 'x + 1', 'x=B:1~1', '--json').stdout).rows[0].result, 3);
   for (const args of [[], ['3'], ['9', '1'], ['3', '5 +'], ['3', '1 / 0'], ['3', 'a', 'a=?'], ['3', '1', '--width', '0']]) equal(run(...args).status, 2, args.join(' '));
+  // 代入の右辺は、値の決まった式だけ（変数が残る式を総当たりの 1 行目で代用しない）
+  for (const args of [['3', 'x', 'x=y', '--width', '1', '--json'], ['3', 'x', 'x=x'], ['3', 'x + y', 'x=y + 1', 'y=1']]) {
+    const r = run(...args);
+    deepEqual([r.status, r.stdout], [2, ''], args.join(' '));
+  }
+  equal(run('3', 'x + 1', 'x=2 * 3').stdout.split('  ')[0], '7');
+  equal(run('3', 'shift(1, n)', 'n=1', '--width', '2').stdout.split('  ')[0], '3');
+  equal(run('7', `B:${'3'.repeat(40)}`, '--width', '40').stdout.split('  ')[0], '?');
+  // 式の中の改行は、表の見出しでは空白にする。JSON の expression は入力のまま
+  equal(run('3', 'a\n+ b', '--width', '1').stdout.replaceAll('\r', '').split('\n')[0], '| a | b | a + b | overflow |');
+  equal(JSON.parse(run('3', 'a\n+ b', '--width', '1', '--json').stdout).expression, 'a\n+ b');
   equal(run('--help', 'x').status, 0);
 });

@@ -91,7 +91,9 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/balanced-radix/scripts/balanced-radix-eval.mj
 - 結果は `十進  ASCII の桁  上線つきの桁` の順に出す。あふれたときは `(overflow: carry +1)`、積が 1 語に収まらなかったときは `(overflow: high …)` が付く。途中で 2 回あふれたときに出るのは、最後の桁上げ。`compare`・`sign` の結果は `-1`・`0`・`+1`。
 - 値を与えなかった変数は、語の範囲を総当たりして Markdown の表を出す（343 行まで）。1 桁の加算表は `--width 1` で出す。表では、値の決まらない行（0 での割り算など）は `—`。
 - `--json` を付けると `{ base, width, expression, assigned, variables, rows }` を出す。`rows` の各行は `inputs`・`result`・`word`・`overline`・`unsigned`・`overflow`・`carry`（4・6 進は `check` も）。
-- 構文エラー、範囲に入らない値、0 での割り算は終了コード 2。
+- `name=値` の値は、変数を含まない式（`a=17`、`a=B:1~101`、`a=2 * 3`）。`round`・`shift`・`<<`・`>>` の桁数には、変数や式も書ける（`shift(1, n)` に `n=1`）。
+- 安全な整数に入らない幅の語は、桁はそのまま出し、十進の数を `?`（`--json` は `result: null`）にする。
+- 構文エラー、範囲に入らない値、0 での割り算、変数の残る代入（`x=y`）は終了コード 2。
 
 例:
 
