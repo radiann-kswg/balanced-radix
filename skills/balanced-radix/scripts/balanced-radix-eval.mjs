@@ -79,9 +79,17 @@ function machine(base, width) {
     notes,
     W,
     literal(text) {
-      if (text.includes(' ')) { const d = R.parseDual(base, text); return Object.freeze({ left: wide(d.left), right: wide(d.right) }); }
+      if (text[1] !== ':' || !Object.hasOwn(FORMS, text[0])) throw new RadixSyntaxError('Expected a digit literal starting with B:, L: or R:');
+      if (/\s/.test(text)) {
+        const d = R.parseDual(base, text);
+        return Object.freeze({ left: wide(d.left), right: wide(d.right) });
+      }
       const w = wide(R.parse(base, text.slice(2), FORMS[text[0]]));
-      return even ? R.dual(base, width, R.toInteger(w)) : w;
+      if (!even) return w;
+      const left = w.form === R.LEFT;
+      const { word: other, carry } = R.toForm(w, left ? R.RIGHT : R.LEFT);
+      if (carry !== 0) throw new RangeError(`"${text}" does not fit in both signals of ${width} digits`);
+      return Object.freeze(left ? { left: w, right: other } : { left: other, right: w });
     },
     add: (a, b) => sum((even ? R.dualAdd : R.add)(W(a), W(b))),
     subtract: (a, b) => sum((even ? R.dualSubtract : R.subtract)(W(a), W(b))),
@@ -122,7 +130,8 @@ function variables(tree, found = new Set()) {
 // One row of the result: what the expression gives for one choice of the variables.
 function row(base, width, tree, inputs) {
   const m = machine(base, width), even = base % 2 === 0;
-  const value = m.W(run(tree, Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, m.W(v)])), m));
+  const env = Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, typeof v === 'string' ? m.literal(v) : m.W(v)]));
+  const value = m.W(run(tree, env, m));
   const out = { inputs, ...m.notes };
   if (out.high) out.high = R.format(out.high, true);
   if (typeof value === 'string') return { ...out, sign: value };
@@ -193,10 +202,13 @@ function main(argv) {
     const assigned = Object.fromEntries(args.slice(2).map(text => {
       const m = /^([\p{L}_][\p{L}\p{N}_]*)=(.+)$/u.exec(text);
       if (!m) throw new RadixSyntaxError(`Invalid assignment "${text}" (use name=value)`);
-      if (variables(parse(m[2])).size) throw new RadixSyntaxError(`Invalid assignment "${text}" (the value has a variable)`);
-      const value = evaluate(base, m[2], { width }).rows[0];
-      if (value.result == null) throw new RadixSyntaxError(`Invalid assignment "${text}" (the value is not a number)`);
-      return [m[1], value.result];
+      const tree = parse(m[2]);
+      if (variables(tree).size) throw new RadixSyntaxError(`Invalid assignment "${text}" (the value has a variable)`);
+      const value = row(base, width, tree, {});
+      if (value.word === undefined || value.check === false) throw new RadixSyntaxError(`Invalid assignment "${text}" (the value is not a number)`);
+      // Use the exact digit literal when the value has no safe integer representation.
+      const literal = base % 2 ? `B:${value.word}` : value.word;
+      return [m[1], value.result ?? literal];
     }));
     const table = evaluate(base, args[1], { width, assigned });
     if (json) {

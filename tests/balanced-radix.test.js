@@ -399,6 +399,14 @@ test('integers at the ends of the safe range convert exactly', () => {
   throws(() => int(B.parse(3, '1~1~10~1~11~11~1~10~1~10~1~1~100~1111001~1~111~1~1~1~1')), RangeError);
 });
 
+test('conversion of an oversized word stops before accumulating its lower digits', () => {
+  const digits = Array(1000).fill(3);
+  let lowReads = 0;
+  Object.defineProperty(digits, 0, { get() { lowReads++; return 3; } });
+  throws(() => int({ base: 7, form: BALANCED, digits }), RangeError);
+  equal(lowReads, 1); // The validity check reads this digit, but integer accumulation does not.
+});
+
 test('ranges are exact up to the safe integers, and RangeError beyond', () => {
   deepEqual(B.range(7, 19), [-5699447592686571, 5699447592686571]);
   deepEqual(B.range(3, 34), [-8338590849833284, 8338590849833284]);
@@ -437,16 +445,28 @@ test('sparse arrays: a hole is a lost column, and never a digit', () => {
   throws(() => B.fromDigits(3, [1, , 0]), RangeError);
   throws(() => B.fromUnsigned(3, Array(2)), RangeError);
   throws(() => B.toInteger({ base: 3, form: BALANCED, digits: Array(1) }), RangeError);
-  for (const digit of [true, '1', null, 0.5, NaN, [1]]) {
+  for (const digit of [true, '1', null, 0.5, Number.MIN_VALUE, -Number.MIN_VALUE, NaN, [1]]) {
     throws(() => B.fromDigits(3, [digit]), RangeError);
     throws(() => B.fromUnsigned(3, [digit]), RangeError);
   }
   equal(Object.is(B.fromDigits(3, [-0]).digits[0], 0), true);
+  equal(Object.is(B.toUnsigned(B.fromUnsigned(3, [-0]))[0], 0), true);
 });
 
-test('recover checks what Q needs on every path', () => {
+test('parity and recovery reject an array-like value in place of a column array', () => {
+  const p = B.word(3, 1, 0), columns = { length: 0 };
+  throws(() => B.parity(columns), RangeError);
+  throws(() => B.parityQ(columns), RangeError);
+  throws(() => B.checkParity(columns, p), RangeError);
+  throws(() => B.recover(columns, p), RangeError);
+});
+
+test('checkParity and recover check what Q needs on every path', () => {
   const l = v => B.word(4, 1, v, LEFT), t = v => B.word(3, 1, v);
   // P だけで足りる経路でも、Q を渡したら基数と列の数を確かめる
+  throws(() => B.checkParity([l(1), l(1)], l(0), l(0)), RangeError);
+  throws(() => B.checkParity([t(1), t(1), t(1)], t(1), t(0)), RangeError);
+  equal(B.checkParity([t(1)], t(0), t(1)), false);
   throws(() => B.recover([null, l(1)], l(0), l(0)), RangeError);
   throws(() => B.recover([l(1), l(1)], l(0), l(0)), RangeError);
   throws(() => B.recover([null, t(1), t(1)], t(0), t(0)), RangeError); // 3 進の Q は 2 列まで

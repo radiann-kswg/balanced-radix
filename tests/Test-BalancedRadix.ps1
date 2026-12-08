@@ -205,6 +205,10 @@ namespace RadianN.Arithmetic
             Check("DualWord forms", Throws(delegate { new DualWord(d.Right, d.Left); }), true);
             Check("ParityQ with 3 columns in base 3", Throws(delegate { BalancedRadix.ParityQ(new[] { w, w, w }); }), true);
             RadixWord l = BalancedRadix.Word(4, 1, 1, DigitForm.Left), zero = BalancedRadix.Word(4, 1, 0, DigitForm.Left);
+            Check("CheckParity with wrong P and Q in base 4", Throws(delegate { BalancedRadix.CheckParity(new[] { l, l }, zero, zero); }), true);
+            RadixWord t = BalancedRadix.Word(3, 1, 1), tZero = BalancedRadix.Word(3, 1, 0);
+            Check("CheckParity with wrong P and 3 columns in base 3", Throws(delegate { BalancedRadix.CheckParity(new[] { t, t, t }, t, tZero); }), true);
+            Check("CheckParity with wrong P but a valid Q", BalancedRadix.CheckParity(new[] { t }, tZero, t), false);
             Check("Recover with Q in base 4", Throws(delegate { BalancedRadix.Recover(new[] { null, l }, zero, zero); }), true);
             Check("Recover with Q and nothing lost in base 4", Throws(delegate { BalancedRadix.Recover(new[] { l, l }, zero, zero); }), true);
             Check("Recover with P in base 4", BalancedRadix.Recover(new[] { null, l }, zero)[0], BalancedRadix.Word(4, 1, -1, DigitForm.Left));

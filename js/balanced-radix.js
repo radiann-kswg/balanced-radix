@@ -96,10 +96,14 @@ export function word(base, width, value = 0, form = formOf(base)) {
 }
 export function toInteger(w) {
   read(w);
-  // BigInt で積み上げる（number だと、途中の積が安全な整数を超えたところで丸まる）
-  const base = BigInt(w.base), value = Number(w.digits.reduceRight((v, d) => v * base + BigInt(d), 0n));
-  if (!Number.isSafeInteger(value)) throw new RangeError('The value is not a safe integer');
-  return value;
+  const base = BigInt(w.base), limit = BigInt(Number.MAX_SAFE_INTEGER);
+  let value = 0n;
+  for (let i = w.digits.length - 1; i >= 0; i--) {
+    value = value * base + BigInt(w.digits[i]);
+    // 桁を足した後に検査する。安全な範囲を出た絶対値は、残りの桁を足しても縮まらない。
+    if (value < -limit || value > limit) throw new RangeError('The value is not a safe integer');
+  }
+  return Number(value);
 }
 // 桁の配列（digits[0] がいちばん下の桁）から語を作る
 export function fromDigits(base, digits, form = formOf(base)) {
@@ -116,7 +120,8 @@ export function toUnsigned(w) {
 export function fromUnsigned(base, unsigned, form = formOf(base)) {
   const low = lowOf(base, form);
   if (!Array.isArray(unsigned)) throw new RangeError('Expected an array of digits');
-  return fromDigits(base, Array.from(unsigned, u => (typeof u === 'number' ? u + low : u)), form);
+  // オフセットを足すと小数が整数に丸まることがあるため、先に整数か確かめる。
+  return fromDigits(base, Array.from(unsigned, u => (Number.isInteger(u) ? u + low : u)), form);
 }
 // 符号なしの桁ごとに fn を当てる。兄弟パッケージの演算を渡すための口
 export function digitwise(fn, first, ...rest) {
@@ -306,17 +311,19 @@ export function parseDual(base, text) {
 
 // ---- RAID 風のデータ保守 ----
 // 列は同じ基数・形・幅の語。失われた列は null か undefined で渡す（配列の穴も失われた列）
-function shape(words) {
-  const model = words.find(w => w != null);
+function shape(columns, p, q) {
+  if (!Array.isArray(columns)) throw new RangeError('Expected an array of columns');
+  const model = columns.find(w => w != null) ?? p ?? q;
   if (!model) throw new RangeError('Expected at least one word');
-  words.forEach(w => w == null || same(model, w));
+  columns.forEach(w => w == null || same(model, w));
+  if (p != null) same(model, p);
+  if (q != null) same(model, q);
   return model;
 }
 // 列ごとに係数を掛けた桁ごとの和を、基数で割った余り
 function weighted(columns, weight) {
-  columns = Array.from(columns); // 穴を undefined にする（some・reduce は穴を飛ばす）
   const model = shape(columns), low = read(model);
-  if (columns.some(c => c == null)) throw new RangeError('A column is missing');
+  for (const c of columns) if (c == null) throw new RangeError('A column is missing');
   return make(model.base, model.form, model.digits.map((_, i) => fit(columns.reduce((s, c, k) => s + weight(k) * c.digits[i], 0), model.base, low)));
 }
 // RAID 4/5 風の P: 桁ごとの和を基数で割った余り
@@ -331,17 +338,21 @@ export function parityQ(columns) {
   return weighted(columns, k => k + 1);
 }
 export function checkParity(columns, p, q) {
-  shape([...columns, p, q]);
+  const model = shape(columns, p, q);
+  if (q != null) takesQ(model, columns);
   return compare(parity(columns), p) === 0 && (q == null || compare(parityQ(columns), q) === 0);
 }
 // 失われた列（null）を埋めた列の配列を返す。P だけなら 1 列、P と Q があれば 2 列まで。
 // P か Q が失われたときは null を渡し、埋めた列から parity・parityQ で作り直す
 export function recover(columns, p, q) {
-  columns = Array.from(columns); // 穴を undefined にする（flatMap・map は穴を飛ばす）
-  const model = shape([...columns, p, q]), low = read(model), { base, form } = model;
+  const model = shape(columns, p, q), low = read(model), { base, form } = model;
   if (q != null) takesQ(model, columns); // Q を使わない経路でも、Q の前提（基数と列の数）を確かめる
-  const lost = columns.flatMap((c, k) => (c == null ? [k] : []));
-  const filled = columns.map(c => c ?? make(base, form, model.digits.map(() => 0)));
+  const lost = [], filled = [];
+  for (let k = 0; k < columns.length; k++) {
+    const column = columns[k]; // 配列の穴も undefined として読む。
+    if (column == null) lost.push(k);
+    filled.push(column ?? make(base, form, model.digits.map(() => 0)));
+  }
   if (lost.length > (p != null) + (q != null)) throw new RangeError('Too many lost columns');
   if (!lost.length) return filled;
   // 残りの列だけで作った P・Q との差が、失われた列の和と、係数つきの和

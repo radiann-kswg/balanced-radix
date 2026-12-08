@@ -617,7 +617,8 @@ namespace RadianN.Arithmetic
         public static bool CheckParity(RadixWord[] columns, RadixWord p, RadixWord q = null)
         {
             Need(p, "p");
-            Shape(columns, p, q);
+            RadixWord model = Shape(columns, p, q);
+            if (q != null) TakesQ(model, columns);
             return Parity(columns).Equals(p) && (q == null || ParityQ(columns).Equals(q));
         }
 

@@ -45,6 +45,7 @@ test('base 4 and 6 compute on two signals', () => {
   deepEqual([seven.result, seven.word, seven.check], [7, 'L:1~2~1 R:02~1', true]);
   equal(one(4, '-(L:1~2~1)', { width: 3 }).word, 'L:0~21 R:~121');
   equal(one(4, 'R:02~1 + 1', { width: 3 }).result, 8);
+  equal(one(4, 'L:1\tR:1', { width: 1 }).result, 1);
   equal(one(6, '100 / 7').result, 14);
   equal(one(6, 'compare(-3, 2)').sign, '-1');
   // 片方の信号だけがあふれると、2 本が食い違う
@@ -85,6 +86,21 @@ test('a word too wide for a safe integer keeps its digits', () => {
   throws(() => evaluate(9, 'a + 1', { width: 1 }), /base from 3 to 7/); // 基数の誤りは、行数の誤りにしない
 });
 
+test('a single signal is converted to both signals by its digits', () => {
+  for (const [base, width, outerDigit] of [[4, 28, 2], [6, 22, 3]]) {
+    const zeros = '0'.repeat(width - 1);
+    const digits = '1' + zeros; // b^(width − 1) exceeds the safe integers but fits both signals.
+    const pair = 'L:' + digits + ' R:' + digits;
+    for (const prefix of ['L:', 'R:']) {
+      const value = one(base, prefix + digits, { width });
+      deepEqual([value.result, value.word, value.check], [null, pair, true]);
+    }
+    // The extreme leading digit places the value outside the other signal's range.
+    throws(() => one(base, 'L:~' + outerDigit + zeros, { width }), /does not fit in both signals/);
+    throws(() => one(base, 'R:' + outerDigit + zeros, { width }), /does not fit in both signals/);
+  }
+});
+
 test('rejects what it cannot read', () => {
   for (const text of ['', '5 +', '(1', '1 2', 'nope(1)', '1 ~ 2', '1~1', 'a b']) throws(() => parse(text), RadixSyntaxError, text);
   throws(() => one(3, '1 / 0'), RangeError);
@@ -100,7 +116,8 @@ test('command line', () => {
   equal(run('7', 'compare(a, b)', 'a=3', 'b=-4').stdout.trim(), '+1');
   equal(run('3', 'a & -a', '--width', '1').stdout.replaceAll('\r', ''), '| a | a & -a |\n| --- | --- |\n| -1 | -1 1̅ |\n| 0 | 0 0 |\n| 1 | -1 1̅ |\n');
   match(run('3', 'a + b', '--width', '1').stdout, /\| 1 \| 1 \| -1 1̅ \| carry \+1 \|/);
-  equal(JSON.parse(run('3', 'x + 1', 'x=B:1~1', '--json').stdout).rows[0].result, 3);
+  const scalar = JSON.parse(run('3', 'x + 1', 'x=B:1~1', '--json').stdout);
+  deepEqual([scalar.assigned.x, scalar.rows[0].inputs.x, scalar.rows[0].result], [2, 2, 3]);
   for (const args of [[], ['3'], ['9', '1'], ['3', '5 +'], ['3', '1 / 0'], ['3', 'a', 'a=?'], ['3', '1', '--width', '0']]) equal(run(...args).status, 2, args.join(' '));
   // 代入の右辺は、値の決まった式だけ（変数が残る式を総当たりの 1 行目で代用しない）
   for (const args of [['3', 'x', 'x=y', '--width', '1', '--json'], ['3', 'x', 'x=x'], ['3', 'x + y', 'x=y + 1', 'y=1']]) {
@@ -119,4 +136,23 @@ test('command line', () => {
     deepEqual([r.status, r.stdout, /too long or nested too deep/.test(r.stderr)], [2, '', true]);
   }
   equal(run('--help', 'x').status, 0);
+});
+
+test('assignments preserve exact digits when the value is outside the safe integers', () => {
+  throws(() => one(3, 'x', { assigned: { x: 'xx1' } }), RadixSyntaxError);
+  const trits = '1' + '0'.repeat(35);
+  const odd = run('3', 'x >> 2', 'x=B:' + trits, '--width', '36', '--json');
+  equal(odd.status, 0, odd.stderr);
+  const ternary = JSON.parse(odd.stdout);
+  deepEqual([ternary.assigned.x, ternary.rows[0].inputs.x, ternary.rows[0].result], ['B:' + trits, 'B:' + trits, 5559060566555523]);
+
+  const digits = '1' + '0'.repeat(27);
+  const pair = 'L:' + digits + ' R:' + digits;
+  const even = run('4', 'x - x', 'x=R:' + digits, '--width', '28', '--json');
+  equal(even.status, 0, even.stderr);
+  const quaternary = JSON.parse(even.stdout);
+  deepEqual([quaternary.assigned.x, quaternary.rows[0].inputs.x, quaternary.rows[0].result], [pair, pair, 0]);
+
+  equal(run('4', 'x', 'x=L:1 R:0', '--width', '1', '--json').status, 2);
+  equal(run('3', 'x', 'x=sign(1)', '--width', '1', '--json').status, 2);
 });

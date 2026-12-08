@@ -93,6 +93,7 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/balanced-radix/scripts/balanced-radix-eval.mj
 - `--json` を付けると `{ base, width, expression, assigned, variables, rows }` を出す。`rows` の各行は `inputs`・`result`・`word`・`overline`・`unsigned`・`overflow`・`carry`（4・6 進は `check` も）。
 - `name=値` の値は、変数を含まない式（`a=17`、`a=B:1~101`、`a=2 * 3`）。`round`・`shift`・`<<`・`>>` の桁数には、変数や式も書ける（`shift(1, n)` に `n=1`）。
 - 安全な整数に入らない幅の語は、桁はそのまま出し、十進の数を `?`（`--json` は `result: null`）にする。
+- `--json` の `assigned` と各行の `inputs` では、代入値を安全な整数なら数値、それ以外なら `B:…` または `L:… R:…` の桁表記の文字列で返す。
 - 構文エラー、範囲に入らない値、0 での割り算、変数の残る代入（`x=y`）、長すぎる式や括弧の深すぎる式は終了コード 2。
 
 例:
