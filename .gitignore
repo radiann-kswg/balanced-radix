@@ -11,3 +11,6 @@ __pycache__/
 /build/
 /dist/
 /python/*.egg-info/
+
+# 作業用の一時フォルダ（.temp・.temp-claude など）
+.temp*/
