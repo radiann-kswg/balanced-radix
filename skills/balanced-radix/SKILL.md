@@ -68,12 +68,19 @@ S は (bⁿ−1)/(b−1)（すべての桁が 1 の数）。3〜7 以外の基�
 | 3 | trit-logic | `false` 0・`null` 1・`true` 2 |
 | 4 | quadit-logic | W 0・X 1・Y 2・Z 3 |
 | 5 | quint-logic | 0〜4 |
-| 6 | （6 値の論理パッケージは無い。変換だけ） | 0〜5 |
+| 6 | sext-logic | 0〜5 |
+| 7 | sept-logic | 0〜6 |
 
 - **つなぐのは並びの番号だけで、値の意味は重ねない。** trit-logic の `null` は平衡三進数の `0` ではない。「並びの 1 番に当てる」とだけ言う。
 - 3・5 進の `and`・`or`・`not` は、兄弟の `and`・`or`・`not`（quint は `min`・`max`・`mirror`）を `digitwise` で当てた結果と同じ（テストで照合済み）。
 - 4 進の符号反転は、符号なしの桁では quadit-logic の `not`（3−u）になる。
 - このパッケージは兄弟を読み込まない。兄弟の関数は、使う側が `digitwise(fn, a, b)` に渡す。
+
+### 符号なしの整数を固定値で割るとき
+
+「積の下位桁から余り」と聞かれたら、[2〜7 進の比較](https://github.com/radiann-kswg/bit-logic-cheatsheat/blob/main/docs/radix.md)と、該当する兄弟の `cheatsheat/README.md` 第 1 節を参照する。例えば[三進の教材](https://github.com/radiann-kswg/trit-logic/tree/main/cheatsheat)は trit-logic 直下で `node cheatsheat/examples/demo.mjs` を実行する。
+
+この教材は `0 ≤ r < d` となる余りを求める。例えば 8 ÷ 3 は商 2・余り 2。こちらの `divide`・`dualDivide` は最近接の商 3・余り −1 を返す。
 
 ## 式を評価するとき
 
