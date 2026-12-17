@@ -31,7 +31,7 @@
 
 - 数は固定幅の語で持つ。基数と桁数を決めて作る。
   - 加減算は、桁上げを受け取り、桁上げを返す。範囲を超えたら一周させ、あふれの印を立てる。
-  - 整数との変換は、JavaScript の安全な整数（±(2^53 − 1)）と C# の long の範囲で行う。
+  - 整数との変換は、JavaScript の安全な整数（±(2^53 − 1)）、C# の long、Python の任意精度 int で行う。
 - 文字の表記:
   - 出力は上線つきの数字（U+0305 の結合文字。1̄ は −1）を正式にする。
   - 入力は ASCII でも書ける。負の桁の前に `~` を付ける（5 進の `1~2` は 1×5−2=3）。3 進では Libra と同じ `#`（−1）も読む。
@@ -67,16 +67,16 @@
 
 ## 6. 作法（兄弟と同じ）
 
-- 言語: JavaScript（標準の機能だけ）、Unity C#、.NET C#（.NET Standard 2.0、C# 5 の構文。Windows PowerShell 5.1 の `Add-Type` でテストする）、Claude Code プラグイン。
+- 言語: Python 3.10 以上（標準ライブラリのみ）、JavaScript（標準の機能だけ）、Unity C#、.NET C#（.NET Standard 2.0、C# 5 の構文。Windows PowerShell 5.1 の `Add-Type` でテストする）、Claude Code プラグイン。
 - 名前:
-  - npm は `@radiann-kswg/balanced-radix`、Unity は `com.radiann-kswg.balanced-radix`、.NET は `RadianN.BalancedRadix`。
+  - Python の import 名は `balanced_radix`、npm は `@radiann-kswg/balanced-radix`、Unity は `com.radiann-kswg.balanced-radix`、.NET は `RadianN.BalancedRadix`。
   - 名前空間は `RadianN.Arithmetic`（兄弟の `RadianN.Logic` とは分ける）。
   - 2026-12-07 の時点で、npm・NuGet・GitHub に同名は無い。
 - ライセンス: 本体は MIT。`SOUL.md` は CC BY-NC 4.0（`ROLEPLAY-LICENSE.md`）。
 - ペルソナ: 「25(フィズ)」。
   - 正本は CreationsDB の `data/Works_NumberTales/RoleplayPrompts/DB_Primary/roleplay-prompt-25.md`（develop、`9132b754`）。読み取りだけ。
   - `SOUL.md`・`AGENTS.md`・`CLAUDE.md` は trit-logic と同じ形で置く。
-- 版: 0.1.0 から。版を書く場所は兄弟と同じ 4 か所と、README・SKILL.md の導入 URL。
+- 版: 0.1.0 から。版を書く場所は兄弟と同じ 5 か所（`pyproject.toml` を含む）と、README・SKILL.md の導入 URL。
 - 文書:
   - 表の正本は `docs/OPERATIONS.md` で、実装の実行結果から作る。
   - README は兄弟と同じ構成にする。冒頭は要点だけにし、ほかは章ごとの `<details>` に畳む。js の例は `tests/readme.test.js` で照合する。

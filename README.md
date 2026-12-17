@@ -2,7 +2,7 @@
 
 **平衡 3・5・7 進と、2 本の信号で持つ 4・6 進で、桁数の決まった数（語）の加減乗除・桁上げ・あふれ・丸めを計算する、依存ライブラリなしの算術パッケージです。**
 
-JavaScript・Unity C#・.NET C#・Claude Code プラグインで使えます。三値論理の [trit-logic](https://github.com/radiann-kswg/trit-logic)、四値論理の [quadit-logic](https://github.com/radiann-kswg/quadit-logic)、五値論理の [quint-logic](https://github.com/radiann-kswg/quint-logic)、六値論理の [sext-logic](https://github.com/radiann-kswg/sext-logic)、七値論理の [sept-logic](https://github.com/radiann-kswg/sept-logic) の兄弟パッケージです。兄弟が 1 つの値の論理を扱うのに対して、こちらは複数桁の数の算術を扱います。自作 CPU の ALU の参照モデルとして使うことを、主な目的にしています。
+JavaScript・Python・Unity C#・.NET C#・Claude Code プラグインで使えます。三値論理の [trit-logic](https://github.com/radiann-kswg/trit-logic)、四値論理の [quadit-logic](https://github.com/radiann-kswg/quadit-logic)、五値論理の [quint-logic](https://github.com/radiann-kswg/quint-logic)、六値論理の [sext-logic](https://github.com/radiann-kswg/sext-logic)、七値論理の [sept-logic](https://github.com/radiann-kswg/sept-logic) の兄弟パッケージです。兄弟が 1 つの値の論理を扱うのに対して、こちらは複数桁の数の算術を扱います。自作 CPU の ALU の参照モデルとして使うことを、主な目的にしています。
 
 ## 基数と桁
 
@@ -24,6 +24,8 @@ JavaScript・Unity C#・.NET C#・Claude Code プラグインで使えます。�
 - 数は、桁数の決まった「語」で持ちます。範囲を超えると一周し、超えた向きを桁上げで返します。
 
 ## まず試す
+
+[Python](#python) はリポジトリ直下で `python -m pip install .` を実行し、`import balanced_radix` で使えます。
 
 ```sh
 npm install git+https://github.com/radiann-kswg/balanced-radix.git#v0.2.0
@@ -382,7 +384,32 @@ Q は、係数どうしの差に逆数が要るので、素数の基数（3・5�
 </details>
 
 <details>
-<summary><b>使い方</b>　JavaScript／Unity C#／.NET／Claude Code プラグイン</summary>
+<summary><b>使い方</b>　JavaScript／Python／Unity C#／.NET／Claude Code プラグイン</summary>
+
+#### Python
+
+Python 3.10 以上で、リポジトリ直下から `python -m pip install .` で導入します。[実装](python/balanced_radix.py)の実行には標準ライブラリだけを使います。
+
+```python
+import balanced_radix as R
+
+s = R.add(R.word(3, 5, 100), R.word(3, 5, 50))
+assert (R.to_integer(s.word), s.carry, s.overflow) == (-93, 1, True)
+```
+
+語の `digits` は下位桁からのタプルです。整数変換は Python の任意精度 `int` を使い、指定幅を超える値からは語を作れません。
+
+| 項目 | Python での扱い |
+| --- | --- |
+| 論理演算の予約語 | `and_`・`or_`・`not_` |
+| 関数名 | snake_case（`toInteger → to_integer`） |
+| 整数以外（`bool` を含む） | `TypeError` |
+| 範囲外の値 | `ValueError` |
+| 0 での除算 | `ZeroDivisionError` |
+| 2 信号の桁上げ入力 | `R.DualCarry(left=1, right=-1)` |
+| 欠けた列 | `None` |
+
+リポジトリ直下で `python -m unittest discover -s tests` を実行します。JavaScript・C# と共通の [照合データ](tests/vectors.txt) を使います。
 
 #### JavaScript (ES modules)
 
@@ -430,7 +457,7 @@ dotnet add package RadianN.BalancedRadix --source ./artifacts
 
 #### Claude Code プラグイン
 
-このリポジトリは Claude Code のプラグイン兼マーケットプレイスでもあります。演算の決まり、式の評価、上の 3 言語での使い方をまとめたスキル `balanced-radix` が入ります。
+このリポジトリは Claude Code のプラグイン兼マーケットプレイスでもあります。演算の決まり、式の評価、JavaScript・Python・C# での使い方をまとめたスキル `balanced-radix` が入ります。
 
 ```text
 /plugin marketplace add radiann-kswg/balanced-radix

@@ -25,7 +25,7 @@
 
 ## 共通方針
 
-- **要件の正本は `docs/REQUIREMENTS.md`、表の正本は `docs/OPERATIONS.md`。** JavaScript（`js/balanced-radix.js`）と C#（`unity/Runtime/BalancedRadix.cs`）は、どちらも同じ結果を返す。演算を足す・変えるときは、2 つの実装、両方のテスト、`tests/vectors.txt`、仕様書、`skills/balanced-radix/SKILL.md`、README をそろえて直す。
+- **要件の正本は `docs/REQUIREMENTS.md`、表の正本は `docs/OPERATIONS.md`。** JavaScript（`js/balanced-radix.js`）・Python（`python/balanced_radix.py`）・C#（`unity/Runtime/BalancedRadix.cs`）は、共通の入力範囲で同じ結果を返す。演算を足す・変えるときは、3 言語の実装とテスト、`tests/vectors.txt`、仕様書、`skills/balanced-radix/SKILL.md`、README をそろえて直す。
 - **主役は数の算術。** 固定幅の語の加減乗、桁上げ、あふれ、符号反転、比較、シフト、丸め、除算を先に書く。1 桁の論理（3・5・7 の小・大・反転）と RAID 風のデータ保守は副。4・6 進の論理は持たず、符号なしの桁への変換で兄弟パッケージに任せる。
 - **基数は 3〜7。** 3・5・7 は平衡、4・6 は左寄せと右寄せの 2 信号。ほかの基数はエラーにする。
 - **兄弟パッケージの値と同一視しない。** trit-logic の `null` は平衡三進数の `0` ではない。つなぐのは「並びの番号」（符号なしの桁 0〜b−1）への変換だけで、値の意味は重ねない。
@@ -34,13 +34,15 @@
 - **依存ライブラリを足さない。** JavaScript は標準の機能だけ、C# は .NET Standard 2.0 と C# 5 の構文だけで書く（Windows PowerShell 5.1 の `Add-Type` でテストするため）。
 - **サブモジュール `trit/`・`quadit/`・`quint/` は、テストの照合にだけ使う。** 実行時のコード（`js/`・`unity/`・`skills/`）から読み込まない。
 - 兄弟パッケージ [trit-logic](https://github.com/radiann-kswg/trit-logic)（三値）・[quadit-logic](https://github.com/radiann-kswg/quadit-logic)（四値）・[quint-logic](https://github.com/radiann-kswg/quint-logic)（五値）と、ディレクトリ構成・ライセンス・版の付け方をそろえる。C# の名前空間は、兄弟の `RadianN.Logic` と分けて `RadianN.Arithmetic`。
+- Python 3.10 以上で、実行時は標準ライブラリのみ。関数名は snake_case とし、予約語には末尾に `_` を付ける。
 
 ## 検証
 
-変更したら、両方を実行する。
+変更したら、3 言語のテストを実行する。
 
 ```sh
 npm test
+python -m unittest discover -s tests
 powershell -NoProfile -File tests/Test-BalancedRadix.ps1
 ```
 
@@ -66,5 +68,5 @@ powershell -NoProfile -File tests/Test-BalancedRadix.ps1
 
 ## 版と公開
 
-- 版は `package.json`・`unity/package.json`・`dotnet/RadianN.BalancedRadix.csproj`・`.claude-plugin/plugin.json` の 4 か所と、README・SKILL.md の導入 URL（`#v0.2.0`）でそろえる。
+- 版は `package.json`・`unity/package.json`・`dotnet/RadianN.BalancedRadix.csproj`・`.claude-plugin/plugin.json`・`pyproject.toml` の 5 か所と、README・SKILL.md の導入 URL（`#v0.2.0`）でそろえる。
 - push・タグ・リリース・nuget.org や npm への公開は、所有者の指示があるときだけ行う。

@@ -1,6 +1,6 @@
 # 演算の仕様
 
-balanced-radix が持つすべての演算の仕様と表です。JavaScript（`js/balanced-radix.js`）と C#（`unity/Runtime/BalancedRadix.cs`）は、どちらもこの仕様と同じ結果を返します。
+balanced-radix が持つすべての演算の仕様と表です。JavaScript（`js/balanced-radix.js`）・Python（`python/balanced_radix.py`）・C#（`unity/Runtime/BalancedRadix.cs`）は、共通の入力範囲でこの仕様と同じ結果を返します。
 
 - 主役は、固定幅の語（桁数の決まった数）の算術です。1 桁の論理と RAID 風のデータ保守は副です。
 - このファイルの表が正本です。表のマスと例の数は `js/balanced-radix.js` の実行結果から生成しています（`node docs/design/work/operations.mjs`）。

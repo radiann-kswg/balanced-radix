@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "balanced-radix"
+version = "0.2.0"
+description = "Fixed-width balanced and dual-signal arithmetic in bases 3 to 7"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+
+[tool.setuptools]
+package-dir = {"" = "python"}
+py-modules = ["balanced_radix"]

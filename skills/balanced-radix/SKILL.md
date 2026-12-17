@@ -1,6 +1,6 @@
 ---
 name: balanced-radix
-description: Fixed-width arithmetic in balanced numeral systems — balanced ternary, quinary and septenary (base 3, 5, 7; digits −(b−1)/2 .. +(b−1)/2) and base 4 and 6 carried as two offset signals (a left word with digits −b/2 .. b/2−1 and a right word with digits −(b/2−1) .. b/2) — with words like a CPU register (add / subtract with carry in and out, wrap-around and an overflow flag, negate, compare, sign, shift, multiply into two words, round by dropping digits, division with the nearest remainder), digitwise min / max / negation (the AND / OR / NOT of the Libra processor), unsigned digits as the bridge to trit-logic / quadit-logic / quint-logic, and RAID 4/5/6-like parity (P, Q, rebuilding one or two lost columns). Use when evaluating or explaining 平衡三進数・平衡五進数・平衡七進数・平衡 n 進・balanced ternary・signed-digit・Setun・Libra・桁上げ・あふれ・下駄履き 2 信号・左寄せと右寄せ・最近接の余り・多値の RAID パリティ, building digit tables (addition with carry, multiplication), converting numbers to and from balanced digits (overline or ~ notation), or writing JavaScript / Unity C# / .NET C# code with the @radiann-kswg/balanced-radix npm package, the com.radiann-kswg.balanced-radix Unity package or the RadianN.BalancedRadix NuGet package.
+description: Fixed-width arithmetic in balanced numeral systems — balanced ternary, quinary and septenary (base 3, 5, 7; digits −(b−1)/2 .. +(b−1)/2) and base 4 and 6 carried as two offset signals (a left word with digits −b/2 .. b/2−1 and a right word with digits −(b/2−1) .. b/2) — with words like a CPU register (add / subtract with carry in and out, wrap-around and an overflow flag, negate, compare, sign, shift, multiply into two words, round by dropping digits, division with the nearest remainder), digitwise min / max / negation (the AND / OR / NOT of the Libra processor), unsigned digits as the bridge to trit-logic / quadit-logic / quint-logic, and RAID 4/5/6-like parity (P, Q, rebuilding one or two lost columns). Use when evaluating or explaining 平衡三進数・平衡五進数・平衡七進数・平衡 n 進・balanced ternary・signed-digit・Setun・Libra・桁上げ・あふれ・下駄履き 2 信号・左寄せと右寄せ・最近接の余り・多値の RAID パリティ, building digit tables (addition with carry, multiplication), converting numbers to and from balanced digits (overline or ~ notation), or writing Python / JavaScript / Unity C# / .NET C# code with the @radiann-kswg/balanced-radix npm package, the com.radiann-kswg.balanced-radix Unity package or the RadianN.BalancedRadix NuGet package.
 argument-hint: "<base 3..7> [expression] [name=value ...] [--width N]"
 ---
 
@@ -118,6 +118,17 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/balanced-radix/scripts/balanced-radix-eval.mj
 
 ## コードを書くとき
 
+### Python
+
+Python 3.10 以上。リポジトリ直下で `python -m pip install .`。関数は snake_case（toInteger → to_integer）。予約語には `_` を付ける。語の `digits` は下位桁からのタプルです。整数変換は Python の任意精度 `int` を使い、指定幅を超える値からは語を作れません。
+
+```python
+import balanced_radix as R
+
+s = R.add(R.word(3, 5, 100), R.word(3, 5, 50))
+assert (R.to_integer(s.word), s.carry, s.overflow) == (-93, 1, True)
+```
+
 ### JavaScript（ES modules）
 
 ```sh
@@ -173,5 +184,7 @@ DualWord d = BalancedRadix.Dual(4, 3, 7);            // d.ToString() は "L:1~2~
 - 平衡 n 進は奇数の基数で定義される（OEIS Wiki）。偶数の基数の「左寄せ・右寄せの 2 信号」はこのパッケージの取り決めで、一般論としては確かめていない。出典は `docs/REQUIREMENTS.md` 8 節。
 
 ## テスト
+
+Python はリポジトリ直下で `python -m unittest discover -s tests`。
 
 リポジトリのルートで `npm test`。Windows では `powershell -NoProfile -File tests/Test-BalancedRadix.ps1` で、JavaScript の結果（`tests/vectors.txt`）を C# の実装で 1 件ずつ確かめられる。
