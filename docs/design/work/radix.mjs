@@ -1,6 +1,7 @@
-// README の図（10 枚）。node build.mjs radix で書き出す。
+// README の図（11 枚）。node build.mjs radix で書き出す。
 // 図に書く桁・数・文は、実装（js/balanced-radix.js）を実行して作り、言い切る文は assert で確かめる
 import assert from 'node:assert/strict';
+import { signedSumExample } from '../../examples/signed-sum.mjs';
 import * as R from '../../../js/balanced-radix.js';
 import { MONO, SERIF, INK, SUB, RULE, code, serifH, note, small, col, row, panel, card, page, arrow, label, svg } from './lib.mjs';
 
@@ -483,6 +484,44 @@ function priorFig() {
   });
 }
 
+// ---- 11. 符号付き桁和を保つ 7 語 ----
+function signedSumFig() {
+  const { rows, back } = signedSumExample();
+  assert.deepEqual(rows.map(r => r.value), [-8, -6, 2, 0, -2, 6, 8]);
+  const zero = rows[3], eight = rows[6];
+  assert.deepEqual([zero.nonzero, eight.nonzero], [0, 2]);
+  assert.deepEqual(high(eight.word), [1, 0, -1]);
+
+  const header = ['順', '各桁に +1', '平衡三進', '整数値', '前の語からの差'];
+  const tableRow = (items, bg = 'white') => `<div style="display:grid;grid-template-columns:48px 102px 146px 88px 152px;align-items:center;text-align:center;background:${bg};padding:10px 0;border-bottom:1px solid ${RULE}">
+    ${items.map(x => `<div style="display:flex;justify-content:center">${x}</div>`).join('')}
+  </div>`;
+  const table = tableRow(header.map(h => `<b>${h}</b>`), '#f3f4f6') +
+    rows.map(({ unsigned, word, value, move }, i) => tableRow([
+      mono(i + 1, 17, SUB), mono(unsigned.join(''), 20), cells(word, 36), mono(num(value), 21, INK, 600),
+      mono(move ? move.delta.map(signed).join('  ') : '—', 18, SUB),
+    ], i === 3 || i === 6 ? '#fff6e3' : 'white')).join('');
+  const read = ({ word, value, nonzero }, n) => col(8,
+    line(18, mono(n, 18, SUB), cells(word, 42), mono('= ' + num(value), 24, INK, 700)),
+    note(`桁和 0　／　非ゼロ桁 ${nonzero} 個`));
+  const example = panel(col(16,
+    serifH('4 番と 7 番を比べる'),
+    read(zero, 4), read(eight, 7),
+    note('左の桁を 1 増やし、右の桁を 1 減らす。<br>桁和の差は 1 − 1 = 0。<br>整数値の差は 9 − 1 = 8。')), 428);
+  const end = card(col(12,
+    serifH('7 番で停止'),
+    line(14, cells(eight.word, 34), mono('→', 20), cells(rows[0].word, 34)),
+    note(`先頭へ戻すと差は (${back.delta.map(signed).join(', ')})。<br>L1 = ${back.l1} で、1 単位の移動にはならない。`)), 428);
+  return page({
+    title: '平衡三進　桁和が 0 でも、整数値は変わる',
+    sub: '上位から a、b、c と書く。桁和は a + b + c、整数値は 9a + 3b + c。上線の付いた 1 は −1 を表す。',
+    body: row(36, col(16, serifH('反射順から取り出した 7 語'), `<div>${table}</div>`,
+      note('先頭から末尾までの 6 回は、毎回 1 桁が +1、別の 1 桁が −1。<br>各桁の差の絶対値を足すと、どの移動も L1 = 2。')),
+      col(20, example, end)),
+    foot: '左表の「各桁に +1」は通常三進の桁和 3 の列。右上の比較は表で色を付けた 2 語の例で、連続する 1 歩とは異なる。',
+  }).replaceAll('font-size: 14px', 'font-size: 16px');
+}
+
 export const figures = {
   RadixDigits: { title: 'RadixDigits', png: 'digits.png', html: digitsFig() },
   RadixWord: { title: 'RadixWord', png: 'word.png', html: wordFig() },
@@ -494,4 +533,5 @@ export const figures = {
   RadixMulDiv: { title: 'RadixMulDiv', png: 'mul_div.png', html: mulDivFig() },
   RadixLogic: { title: 'RadixLogic', png: 'digit_logic.png', html: logicFig() },
   RadixPrior: { title: 'RadixPrior', png: 'prior.png', html: priorFig() },
+  RadixSignedSum: { title: 'RadixSignedSum', png: 'signed_sum.png', html: signedSumFig() },
 };

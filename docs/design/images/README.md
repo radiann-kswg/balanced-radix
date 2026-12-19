@@ -1,6 +1,6 @@
 # 閲覧用の図
 
-平衡 n 進の桁と語、桁上げ、1 桁の表、2 本の信号、RAID 風のデータ保守と、「詳しく」の各章（語と表記、符号反転・比較・シフト・丸め、乗算と除算、1 桁の論理、先行事例）を人が読み取るための図です。作図スクリプトで HTML を組み立て、PNG に書き出しました。同じ図を Claude Design のキャンバス「リポジトリ README 図解」の頁「balanced-radix」にも置いています。
+平衡 n 進の桁と語、桁上げ、1 桁の表、2 本の信号、RAID 風のデータ保守と、「詳しく」の各章（語と表記、符号反転・比較・シフト・丸め、乗算と除算、1 桁の論理、先行事例）を人が読み取るための図です。作図スクリプトで HTML を組み立て、PNG に書き出しました。図 1〜10 は Claude Design のキャンバス「リポジトリ README 図解」の頁「balanced-radix」にも置いています。
 
 - 正本ではありません。内容の正本は下の表の「対応する箇所」です。食い違ったら正本を正とし、図を直します。
 - 図の中の桁・数・表のマスは、作図時に `js/balanced-radix.js` の関数を実行して得た値です。図に書いた文（「片方の 1 桁の誤り 774 通りは、すべて見つかる」「3 進の積は、いつも 1 桁に収まる」など）は、作図スクリプトの `assert` で確かめています。確かめに失敗すると図は書き出されません。
@@ -18,24 +18,25 @@
 | 8 | `mul_div.png` | RadixMulDiv | 100 × 50 が上の語 21 と下の語 −103 になる筆算。8 ÷ 3 の数直線と、3 で割ったときの商と余りの表 | `README.md`「乗算と除算」、`docs/OPERATIONS.md`「乗算（3・5・7）」「除算」 |
 | 9 | `digit_logic.png` | RadixLogic | 3 進 3 桁の `and`・`or`・`not`。3・5・4 進の桁を符号なしの桁に直して、兄弟パッケージの並びへ渡す対応表 | `README.md`「1 桁の論理と兄弟パッケージ」、`docs/OPERATIONS.md`「1 桁の論理（3・5・7）」「符号なしの桁と兄弟パッケージ」 |
 | 10 | `prior.png` | RadixPrior | Libra the Processor、Setun、OEIS Wiki について、確かめたことと、このパッケージで当たるもの | `README.md`「先行事例との対応」、`docs/OPERATIONS.md`「先行事例との対応」、`docs/REQUIREMENTS.md` の 8 節 |
+| 11 | `signed_sum.png` | RadixSignedSum | 平衡三進で桁和が 0 の 7 語と、各桁を 1 増やした表現、整数値、6 回の移動と両端の差。4 番と 7 番の比較 | `README.md`「平衡三進の桁和と整数値」、[検証例](../../examples/signed-sum.mjs) |
 
-書き出し: 2026-12-07。v0.1.0 に対応。
+図 1〜10 は 2026-12-07 に書き出しました（v0.1.0）。図 11 は 2026-12-19 にローカルで生成しました。キャンバスには未反映です。
 
 ## 図の直し方
 
 作図スクリプトは `docs/design/work/` にあります。Node.js 18 以上と Google Chrome が要ります（Chrome の場所が既定と違うときは環境変数 `CHROME` で指定します）。
 
 ```sh
-node docs/design/work/build.mjs radix            # 10 枚すべて
-node docs/design/work/build.mjs radix RadixDual  # 1 枚だけ
+node docs/design/work/build.mjs radix            # 11 枚すべて
+node docs/design/work/build.mjs radix RadixSignedSum  # 桁和の図だけ
 ```
 
 | ファイル | 役割 |
 |---|---|
-| `work/radix.mjs` | 10 枚の図の定義。`js/balanced-radix.js` を実行して桁と表を作り、図の文を `assert` で確かめる |
+| `work/radix.mjs` | 11 枚の図の定義。`js/balanced-radix.js` を実行して桁と表を作り、図の文を `assert` で確かめる |
 | `work/lib.mjs` | 図の共通部品（書体、カード、矢印） |
 | `work/build.mjs` | 高さを測り、PNG を 2 倍の解像度で撮って `docs/design/images/` へ写す。キャンバス用の `.dc.html` を `work/canvas/` に、撮影用の HTML を `work/out/radix/` に書く（どちらも Git には入れない） |
-| `work/canvas-index.mjs` | キャンバスの索引 `project/canvas.json` に、頁「balanced-radix」と 10 枚の枠（高さと名前）を書き足す |
+| `work/canvas-index.mjs` | キャンバスの索引 `project/canvas.json` に、頁「balanced-radix」と 11 枚の枠（高さと名前）を書き足す |
 | `work/operations.mjs` | `docs/OPERATIONS.md` を `js/balanced-radix.js` の実行結果から組み立てる（図ではなく仕様書の生成） |
 
 キャンバスも直すときは、キャンバスの `project/canvas.json` を読み出して `node docs/design/work/canvas-index.mjs <読み出した canvas.json> <書き出し先>` に通し、書き出した索引と `work/canvas/Radix*.dc.html` をキャンバスの `project/` へ送ります。
