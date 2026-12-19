@@ -493,16 +493,19 @@ function signedSumFig() {
   assert.deepEqual(high(eight.word), [1, 0, -1]);
 
   const header = ['順', '各桁に +1', '平衡三進', '整数値', '前の語からの差'];
+  // 差は桁と同じ色の約束（+1 は青、−1 は赤、0 は灰）で、3 桁の位置をそろえて書く
+  const deltaCols = ds => `<div style="display:grid;grid-template-columns:repeat(3,38px);text-align:center">${ds.map(d => mono(d ? signed(d) : '0', 18, fg(d), d ? 600 : 400)).join('')}</div>`;
+  const tagNo = n => `<span style="flex:none;width:44px;font-size:16px;color:${SUB};white-space:nowrap">${n} 番</span>`;
   const tableRow = (items, bg = 'white') => `<div style="display:grid;grid-template-columns:48px 102px 146px 88px 152px;align-items:center;text-align:center;background:${bg};padding:10px 0;border-bottom:1px solid ${RULE}">
     ${items.map(x => `<div style="display:flex;justify-content:center">${x}</div>`).join('')}
   </div>`;
   const table = tableRow(header.map(h => `<b>${h}</b>`), '#f3f4f6') +
     rows.map(({ unsigned, word, value, move }, i) => tableRow([
       mono(i + 1, 17, SUB), mono(unsigned.join(''), 20), cells(word, 36), mono(num(value), 21, INK, 600),
-      mono(move ? move.delta.map(signed).join('  ') : '—', 18, SUB),
+      move ? deltaCols(move.delta) : mono('—', 18, SUB),
     ], i === 3 || i === 6 ? '#fff6e3' : 'white')).join('');
   const read = ({ word, value, nonzero }, n) => col(8,
-    line(18, mono(n, 18, SUB), cells(word, 42), mono('= ' + num(value), 24, INK, 700)),
+    line(14, tagNo(n), cells(word, 42), mono('= ' + num(value), 24, INK, 700)),
     note(`桁和 0　／　非ゼロ桁 ${nonzero} 個`));
   const example = panel(col(16,
     serifH('4 番と 7 番を比べる'),
@@ -510,7 +513,7 @@ function signedSumFig() {
     note('左の桁を 1 増やし、右の桁を 1 減らす。<br>桁和の差は 1 − 1 = 0。<br>整数値の差は 9 − 1 = 8。')), 428);
   const end = card(col(12,
     serifH('7 番で停止'),
-    line(14, cells(eight.word, 34), mono('→', 20), cells(rows[0].word, 34)),
+    line(12, tagNo(7), cells(eight.word, 34), mono('→', 20, SUB), tagNo(1), cells(rows[0].word, 34)),
     note(`先頭へ戻すと差は (${back.delta.map(signed).join(', ')})。<br>L1 = ${back.l1} で、1 単位の移動にはならない。`)), 428);
   return page({
     title: '平衡三進　桁和が 0 でも、整数値は変わる',
